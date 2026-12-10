@@ -8,7 +8,7 @@ fn mantiene_dos_cuentas_cada_diez_ms_mientras_duran_los_dos_clics() {
         released,
         Some(Continuous {
             interval_ms: 10,
-            dy: 2,
+            dy_hundredths: 200,
         }),
     );
     let mut total = 0;
@@ -31,6 +31,24 @@ fn mantiene_dos_cuentas_cada_diez_ms_mientras_duran_los_dos_clics() {
     assert!(run.tick(held, 5100, &[]).is_none());
     assert!(run.tick(released, 5110, &[]).is_none());
     assert_eq!(run.tick(held, 5111, &[]).unwrap().dy, 2);
+}
+
+#[test]
+fn distribuye_el_ajuste_fraccional_sin_perder_cuentas_por_redondeo() {
+    let mut run = Session::new(
+        buttons(false, false, false, GAME),
+        Some(Continuous {
+            interval_ms: 10,
+            dy_hundredths: 330,
+        }),
+    );
+    let held = buttons(true, true, false, GAME);
+    let motion: Vec<_> = (0..100)
+        .filter_map(|ms| run.tick(held, ms, &[]).map(|step| step.dy))
+        .collect();
+    assert_eq!(motion.len(), 10);
+    assert!(motion.iter().all(|dy| (3..=4).contains(dy)));
+    assert_eq!(motion.iter().sum::<i32>(), 33);
 }
 
 const GAME: Focus = Focus::Game(123);

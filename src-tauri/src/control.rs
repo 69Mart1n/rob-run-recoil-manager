@@ -197,6 +197,7 @@ struct Press {
     since: u64,
     step: usize,
     next_ms: u64,
+    remainder: u16,
 }
 
 struct Session {
@@ -248,6 +249,7 @@ impl Session {
                 since: now,
                 step: 0,
                 next_ms: now,
+                remainder: 50,
             });
         }
         let active = self.press.as_mut()?;
@@ -262,9 +264,11 @@ impl Session {
             let period = u64::from(continuous.interval_ms);
             // Mantener la cadencia sin acumular movimientos después de un retraso de Windows.
             active.next_ms = now + period - (now - active.next_ms) % period;
-            return Some(Motion {
+            let counts = continuous.dy_hundredths + active.remainder;
+            active.remainder = counts % 100;
+            return (counts >= 100).then_some(Motion {
                 window,
-                dy: continuous.dy,
+                dy: i32::from(counts / 100),
             });
         }
         let step = steps.get(active.step)?;

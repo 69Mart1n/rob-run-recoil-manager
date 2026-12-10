@@ -27,6 +27,7 @@ pub struct Variant {
     pub shot_ms: f64,
     pub accuracy: Option<Accuracy>,
     pub pattern: Option<Vec<Point>>,
+    pub initial_counts: u16,
 }
 
 #[derive(Clone, Deserialize, Serialize)]
@@ -122,14 +123,14 @@ pub struct Profile {
 }
 
 impl Profile {
-    pub fn base(variant: &str, settings: &Settings) -> Self {
+    pub fn base(variant_id: &str, settings: &Settings) -> Self {
         Self {
             id: 0,
             name: "Perfil base".into(),
-            variant: variant.into(),
+            variant: variant_id.into(),
             intensity: 100,
             interval_ms: settings.interval_ms,
-            initial_counts: INITIAL_COUNTS,
+            initial_counts: variant(variant_id).map_or(INITIAL_COUNTS, |item| item.initial_counts),
             continuous: true,
             calibration: None,
             calibrated_with: None,
@@ -228,7 +229,7 @@ mod tests {
 
     #[test]
     fn catalogo_cubre_todas_las_versiones() {
-        assert_eq!(WEAPONS.len(), 7);
+        assert_eq!(WEAPONS.len(), 9);
         let mut ids = std::collections::HashSet::new();
         for weapon in WEAPONS.iter() {
             assert_eq!(weapon.variants.len(), 3);
@@ -236,6 +237,7 @@ mod tests {
                 assert_eq!(item.mark as usize, index + 1);
                 assert!(ids.insert(&item.id));
                 assert!(item.rpm > 0 && item.shot_ms > 0.0);
+                assert!((1..=50).contains(&item.initial_counts));
                 if let Some(pattern) = &item.pattern {
                     assert_eq!(pattern.len(), item.magazine - 1);
                     assert!(pattern.iter().flatten().all(|v| v.is_finite()));

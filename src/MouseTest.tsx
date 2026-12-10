@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Crosshair } from 'lucide-react'
-import { type MousePlan } from './model'
+import { fmt, type MousePlan } from './model'
 import { Modal } from './ui'
 
 const LEFT = 1
@@ -33,7 +33,7 @@ export function MouseTest({ plan, label, close }: { plan: MousePlan; label: stri
     function advance(now: number) {
       if (continuous) {
         const periods = Math.floor((now - start) / continuous.intervalMs)
-        setDistance((periods + 1) * continuous.dy)
+        setDistance(Math.round((periods + 1) * continuous.dyHundredths / 100))
         frame = window.requestAnimationFrame(advance)
         return
       }
@@ -62,7 +62,7 @@ export function MouseTest({ plan, label, close }: { plan: MousePlan; label: stri
     <div className="mouse-test-readout">
       <span aria-live="polite">Izquierdo {buttons & LEFT ? 'presionado' : 'suelto'} · Derecho {buttons & RIGHT ? 'presionado' : 'suelto'}</span>
       <output aria-live="off">{distance} cuentas hacia abajo</output>
-      {continuous && <span>{continuous.dy} cuentas cada {continuous.intervalMs} ms · Movimiento continuo</span>}
+      {continuous && <span>{fmt(continuous.dyHundredths / 100)} cuentas cada {continuous.intervalMs} ms en promedio · Movimiento continuo</span>}
       <span role="status">{both ? finished ? 'Patrón completado' : 'En movimiento' : distance ? 'Detenido' : 'Esperando ambos clics'}</span>
     </div>
     <div className="dialog-actions"><button autoFocus className="button secondary" onClick={close}>Cerrar</button></div>

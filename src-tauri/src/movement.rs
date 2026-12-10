@@ -12,7 +12,7 @@ pub struct Step {
 #[serde(rename_all = "camelCase")]
 pub struct Continuous {
     pub interval_ms: u16,
-    pub dy: i32,
+    pub dy_hundredths: u16,
 }
 
 #[derive(Serialize)]
@@ -45,13 +45,12 @@ pub fn for_activation(profile: &Profile, settings: &Settings) -> Outcome<Activat
         }
     }
     if profile.continuous {
-        let dy = (f64::from(profile.initial_counts) * f64::from(profile.intensity) / 100.0).round()
-            as i32;
-        if dy > 0 {
+        let dy_hundredths = profile.initial_counts * profile.intensity;
+        if dy_hundredths > 0 {
             return Ok(ActivationPlan {
                 steps: Vec::new(),
                 continuous: Some(Continuous {
-                    dy,
+                    dy_hundredths,
                     interval_ms: profile.interval_ms,
                 }),
                 initial: true,

@@ -31,6 +31,7 @@ export interface Variant {
   shotMs: number
   accuracy: { firstCm: number; maxCm: number } | null
   pattern: Point[] | null
+  initialCounts: number
   police: string | null
 }
 export interface Weapon {
@@ -57,7 +58,7 @@ export interface MouseStatus {
 }
 export interface MousePlan {
   steps: { ms: number; dx: number; dy: number }[]
-  continuous: { intervalMs: number; dy: number } | null
+  continuous: { intervalMs: number; dyHundredths: number } | null
   initial: boolean
 }
 
@@ -86,7 +87,7 @@ export const markLabel = (variant: Variant) => 'MK' + variant.mark
 
 export function newProfile(variant: Variant, settings: Settings): Profile {
   return { id: 0, name: 'Nuevo perfil', variant: variant.id, intensity: 100,
-    intervalMs: settings.intervalMs, initialCounts: 2, continuous: true, calibration: null, calibratedWith: null }
+    intervalMs: settings.intervalMs, initialCounts: variant.initialCounts, continuous: true, calibration: null, calibratedWith: null }
 }
 
 export function matchesDevice(settings: Settings, saved: Settings | null) {

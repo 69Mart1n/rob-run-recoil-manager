@@ -74,11 +74,16 @@ export function Overview({ weapon, variant, settings, profile, profiles, busy, c
               change={initialCounts => change({ ...profile, initialCounts })} />
             {profile.continuous
               ? <p className="field-help">Cuentas cada {profile.intervalMs || '—'} ms, al 100 %, mientras mantenés ambos clics.</p>
-              : <>
-                <p className="field-help">Cuentas por intervalo entre disparos, al 100 %.</p>
-                <button type="button" className="button secondary"
-                  onClick={() => change({ ...profile, continuous: true, initialCounts: 2 })}>Usar movimiento continuo</button>
-              </>}
+              : <p className="field-help">Cuentas por intervalo entre disparos, al 100 %.</p>}
+            <p className="field-help">
+              {weapon.id === 'kl-545' ? 'Referencia del usuario' : variant.pattern ? 'Ajuste inicial estimado' : 'Prueba manual · patrón pendiente'} · {variant.initialCounts} cuentas cada 10 ms
+            </p>
+            {(!profile.continuous || profile.intervalMs !== 10 || profile.initialCounts !== variant.initialCounts || profile.intensity !== 100) && (
+              <button type="button" className="button secondary"
+                onClick={() => change({ ...profile, continuous: true, initialCounts: variant.initialCounts, intervalMs: 10, intensity: 100 })}>
+                Usar ajuste inicial de {markLabel(variant)}
+              </button>
+            )}
           </>}
           <div className="calibration-summary">
             <Tag tone={profile.calibration && !stale ? 'good' : 'pending'}>

@@ -10,7 +10,10 @@ fn activa_todas_las_versiones_con_perfil_base() {
             let plan = for_activation(&base, &settings).unwrap();
             assert!(plan.initial);
             let continuous = plan.continuous.unwrap();
-            assert_eq!((continuous.dy, continuous.interval_ms), (2, 10));
+            assert_eq!(
+                (continuous.dy_hundredths, continuous.interval_ms),
+                (item.initial_counts * 100, 10)
+            );
             assert!(plan.steps.is_empty());
             assert!(base.calibration.is_none());
         }
@@ -45,7 +48,7 @@ fn usa_el_ajuste_inicial_si_la_muestra_es_solo_horizontal() {
     profile.calibrated_with = Some(settings.clone());
     let plan = for_activation(&profile, &settings).unwrap();
     assert!(plan.initial);
-    assert_eq!(plan.continuous.unwrap().dy, 2);
+    assert_eq!(plan.continuous.unwrap().dy_hundredths, 200);
 }
 
 #[test]
@@ -119,5 +122,8 @@ fn el_movimiento_continuo_respeta_fuerza_e_intervalo_del_usuario() {
     profile.intensity = 150;
     let plan = for_activation(&profile, &Settings::default()).unwrap();
     let continuous = plan.continuous.unwrap();
-    assert_eq!((continuous.dy, continuous.interval_ms), (75, 17));
+    assert_eq!(
+        (continuous.dy_hundredths, continuous.interval_ms),
+        (7500, 17)
+    );
 }

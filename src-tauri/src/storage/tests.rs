@@ -13,7 +13,7 @@ fn conserva_cambios_al_reabrir_y_no_repone_borrados() {
     ));
     let db = Database::open(&path).unwrap();
     let mut initial = db.snapshot().unwrap();
-    assert_eq!(initial.profiles.len(), 21);
+    assert_eq!(initial.profiles.len(), 27);
     assert_eq!(initial.settings.dpi, 800);
     let mut profile = initial.profiles.remove(0);
     let deleted_id = profile.id;
@@ -28,7 +28,7 @@ fn conserva_cambios_al_reabrir_y_no_repone_borrados() {
     drop(db);
     let reopened = Database::open(&path).unwrap();
     let snapshot = reopened.snapshot().unwrap();
-    assert_eq!(snapshot.profiles.len(), 21);
+    assert_eq!(snapshot.profiles.len(), 27);
     assert!(snapshot.profiles.contains(&saved));
     assert!(snapshot.profiles.iter().all(|item| item.id != deleted_id));
     drop(reopened);
@@ -61,7 +61,7 @@ fn importar_es_aditivo_y_respeta_version_y_calibracion() {
             profile
         })
         .is_err());
-    assert_eq!(db.snapshot().unwrap().profiles.len(), 22);
+    assert_eq!(db.snapshot().unwrap().profiles.len(), 28);
 }
 
 #[test]
@@ -70,7 +70,9 @@ fn agrega_cb45_a_una_base_anterior_sin_recrear_borrados() {
     let connection = db.0.into_inner().unwrap();
     connection
         .execute(
-            "DELETE FROM profiles WHERE json_extract(data, '$.variant') LIKE 'cb45:%' OR id = 1",
+            "DELETE FROM profiles WHERE json_extract(data, '$.variant') LIKE 'cb45:%'
+               OR json_extract(data, '$.variant') LIKE 'jp-7:%'
+               OR json_extract(data, '$.variant') LIKE 'mc-10:%' OR id = 1",
             [],
         )
         .unwrap();
@@ -79,7 +81,7 @@ fn agrega_cb45_a_una_base_anterior_sin_recrear_borrados() {
         .unwrap()
         .snapshot()
         .unwrap();
-    assert_eq!(migrated.profiles.len(), 20);
+    assert_eq!(migrated.profiles.len(), 26);
     assert_eq!(
         migrated
             .profiles
@@ -105,7 +107,9 @@ fn migra_los_perfiles_base_anteriores_al_movimiento_continuo() {
              UPDATE profiles SET data = json_set(data, '$.initialCounts', 1, '$.calibration',
                  json('{\"kind\":\"manual\",\"deltas\":[[0,-12]]}'),
                  '$.calibratedWith', json((SELECT data FROM settings WHERE id = 1))) WHERE id = 6;
-             DELETE FROM profiles WHERE id = 7;
+             DELETE FROM profiles WHERE id = 7
+                 OR json_extract(data, '$.variant') LIKE 'jp-7:%'
+                 OR json_extract(data, '$.variant') LIKE 'mc-10:%';
              UPDATE profiles SET data = json_remove(data, '$.continuous') WHERE id <= 6;",
         )
         .unwrap();
@@ -113,7 +117,7 @@ fn migra_los_perfiles_base_anteriores_al_movimiento_continuo() {
 
     let db = Database::with_connection(connection).unwrap();
     let snapshot = db.snapshot().unwrap();
-    assert_eq!(snapshot.profiles.len(), 20);
+    assert_eq!(snapshot.profiles.len(), 26);
     assert_eq!(
         snapshot.profiles[..6]
             .iter()
@@ -133,4 +137,46 @@ fn migra_los_perfiles_base_anteriores_al_movimiento_continuo() {
     db.save(profile).unwrap();
     let reopened = Database::with_connection(db.0.into_inner().unwrap()).unwrap();
     assert_eq!(reopened.snapshot().unwrap().profiles[0].initial_counts, 1);
+}
+
+#[test]
+fn actualiza_el_base_de_los_subfusiles_y_conserva_sus_ajustes_propios() {
+    let db = Database::with_connection(Connection::open_in_memory().unwrap()).unwrap();
+    let connection = db.0.into_inner().unwrap();
+    connection
+        .execute_batch(
+            "DELETE FROM profiles WHERE json_extract(data, '$.variant') LIKE 'jp-7:%'
+            OR json_extract(data, '$.variant') LIKE 'mc-10:%';
+         UPDATE profiles SET data = json_set(data, '$.initialCounts', 2)
+            WHERE json_extract(data, '$.variant') LIKE 'cb45:%';
+         UPDATE profiles SET data = json_set(data, '$.intervalMs', 15)
+            WHERE json_extract(data, '$.variant') = 'cb45:2';
+         UPDATE profiles SET data = json_set(data, '$.intensity', 140)
+            WHERE json_extract(data, '$.variant') = 'cb45:3';",
+        )
+        .unwrap();
+    connection.pragma_update(None, "user_version", 4).unwrap();
+
+    let db = Database::with_connection(connection).unwrap();
+    let profiles = db.snapshot().unwrap().profiles;
+    assert_eq!(profiles.len(), 27);
+    let ump: Vec<_> = profiles
+        .iter()
+        .filter(|p| p.variant.starts_with("cb45:"))
+        .collect();
+    assert_eq!(
+        ump.iter().map(|p| p.initial_counts).collect::<Vec<_>>(),
+        vec![3, 2, 2]
+    );
+    assert_eq!(ump[1].interval_ms, 15);
+    assert_eq!(ump[2].intensity, 140);
+    let new_profile = profiles.iter().find(|p| p.variant == "jp-7:1").unwrap();
+    db.delete(new_profile.id).unwrap();
+    let reopened = Database::with_connection(db.0.into_inner().unwrap()).unwrap();
+    assert!(reopened
+        .snapshot()
+        .unwrap()
+        .profiles
+        .iter()
+        .all(|p| p.variant != "jp-7:1"));
 }

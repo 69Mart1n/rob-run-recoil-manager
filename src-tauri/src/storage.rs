@@ -30,7 +30,7 @@ impl Database {
         let version: i64 = tx
             .pragma_query_value(None, "user_version", |row| row.get(0))
             .map_err(db_error)?;
-        if !(0..=4).contains(&version) {
+        if !(0..=5).contains(&version) {
             return Err("La base local corresponde a otra versión de la aplicación.".into());
         }
         if version == 0 {
@@ -43,12 +43,13 @@ impl Database {
             tx.execute("INSERT INTO settings VALUES (1, ?1)", [encode(&settings)?])
                 .map_err(db_error)?;
         }
-        if version < 2 {
+        if version < 5 {
             let settings = settings_from(&tx)?;
-            for weapon in WEAPONS
-                .iter()
-                .filter(|weapon| version == 0 || weapon.id == "cb45")
-            {
+            for weapon in WEAPONS.iter().filter(|weapon| {
+                version == 0
+                    || (version < 2 && weapon.id == "cb45")
+                    || matches!(weapon.id.as_str(), "jp-7" | "mc-10")
+            }) {
                 for item in &weapon.variants {
                     let profile = Profile::base(&item.id, &settings);
                     tx.execute(
@@ -71,8 +72,31 @@ impl Database {
             )
             .map_err(db_error)?;
         }
-        if version < 4 {
-            tx.pragma_update(None, "user_version", 4)
+        if (1..5).contains(&version) {
+            let mut update = tx
+                .prepare(
+                    "UPDATE profiles SET data = json_set(data, '$.initialCounts', ?1)
+                     WHERE json_extract(data, '$.variant') = ?2
+                       AND json_extract(data, '$.name') = 'Perfil base'
+                       AND json_extract(data, '$.intensity') = 100
+                       AND json_extract(data, '$.intervalMs') = 10
+                       AND json_extract(data, '$.initialCounts') = 2
+                       AND json_extract(data, '$.continuous') = 1
+                       AND json_extract(data, '$.calibration') IS NULL",
+                )
+                .map_err(db_error)?;
+            for item in WEAPONS
+                .iter()
+                .flat_map(|weapon| &weapon.variants)
+                .filter(|item| item.initial_counts != INITIAL_COUNTS)
+            {
+                update
+                    .execute(params![item.initial_counts, item.id])
+                    .map_err(db_error)?;
+            }
+        }
+        if version < 5 {
+            tx.pragma_update(None, "user_version", 5)
                 .map_err(db_error)?;
         }
         tx.commit().map_err(db_error)?;

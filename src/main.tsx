@@ -222,7 +222,7 @@ function App() {
       <div className="sidebar-bottom">
         <div className="device"><Mouse size={19} /><div><strong>{settings.mouse}</strong>
           <small>{fmt(settings.dpi)} DPI <b>·</b> {fmt(settings.pollingHz)} Hz</small></div></div>
-        <div className="local"><HardDrive size={13} /><span>Datos locales</span><small>v1.2.4</small></div>
+        <div className="local"><HardDrive size={13} /><span>Datos locales</span><small>v1.2.5</small></div>
       </div>
     </aside>
     <main className="workspace">

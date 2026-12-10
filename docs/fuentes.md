@@ -11,6 +11,26 @@ Consulta del 10 de diciembre de 2026. Los datos corresponden a **ROB RUN de Kefi
 | AP Scalar | AP Scalar | 1.000 | 25 / 25 / 45 | Publicados por RobRun City |
 | PDW90 | PDW90 | 857 | 50 / 50 / 50 | Pendientes en las fichas consultadas |
 | UMP | CB45 | 545 | 25 / 25 / 40 | Publicados por RobRun City |
+| JP-7 | JP-7 | 750 | 25 / 25 / 40 | Publicados por RobRun City |
+| MC-10 | MC-10 | 667 | 20 / 20 / 40 | Publicados por RobRun City |
+
+## Ajuste vertical inicial
+
+El punto de partida del **AK** se mantiene en 2 cuentas cada 10 ms, la cadencia aportada por el usuario. Para estimar la fuerza de las armas con patrón publicado se sumó el desplazamiento vertical ascendente de los primeros tres intervalos entre disparos y se dividió por su duración total. Se comparó esa velocidad con la velocidad ascendente media del patrón completo del AK MK2, se multiplicó la razón por 2 y se redondeó a cuentas enteras. Se usa el inicio del patrón para dar prioridad al retroceso de una ráfaga corta. La estimación de entrada supone que las unidades del gráfico son comparables entre las fichas. La conversión a movimiento de la mira dentro del juego sigue pendiente de medir con el mouse y la sensibilidad del usuario. [Patrón del AK](https://robrun.city/weapons/kl-545) · [Patrón de la UMP](https://robrun.city/weapons/cb45) · [Patrón de la AP Scalar](https://robrun.city/weapons/ap-scalar) · [JP-7](https://robrun.city/weapons/jp-7) · [MC-10](https://robrun.city/weapons/mc-10)
+
+| Arma | MK1 | MK2 | MK3 | Procedencia |
+| --- | ---: | ---: | ---: | --- |
+| AK | 2 | 2 | 2 | Referencia del usuario |
+| M4 | 3 | 3 | 3 | Estimación por patrón |
+| STAR-H | 4 | 3 | 3 | Estimación por patrón |
+| SR Reaper | 4 | 3 | 3 | Estimación por patrón |
+| AP Scalar | 5 | 4 | 4 | Estimación por patrón |
+| UMP (CB45) | 3 | 3 | 3 | Estimación por patrón |
+| JP-7 | 3 | 3 | 3 | Estimación por patrón |
+| MC-10 | 3 | 3 | 3 | Estimación por patrón |
+| PDW90 | 3 | 3 | 3 | Ajuste de prueba editable. Patrón pendiente |
+
+Valores en cuentas de mouse por intervalo de 10 ms, al 100 %. RobRun City lista la PDW90 como contenido de los archivos del juego y las otras fichas consultadas discrepan sobre su disponibilidad. El ajuste de prueba de la PDW90 adopta el valor de entrada de las otras SMG con recomendaciones de 3 cuentas. Su cargador y cadencia se muestran de forma independiente de su patrón pendiente. [PDW90 en RobRun City](https://robrun.city/datamining) · [Ficha PDW90 en Wikily](https://wikily.gg/rob-run/weapons/pdw90-mk1)
 
 ## Procedencia de los campos
 
