@@ -72,8 +72,8 @@ export function Overview({ weapon, variant, settings, profile, profiles, busy, c
             <NumberField label="Movimiento vertical inicial" value={profile.initialCounts} min={1} max={32} unit="cuentas"
               change={initialCounts => change({ ...profile, initialCounts })} />
             <p className="field-help">{variant.pattern
-              ? 'Límite de prueba por intervalo del patrón vertical publicado.'
-              : 'Movimiento vertical fijo elegido para probar esta arma.'}</p>
+              ? 'Cuentas por intervalo entre disparos en el tramo más fuerte, al 100 %.'
+              : 'Cuentas fijas por intervalo entre disparos, al 100 %.'}</p>
           </>}
           <div className="calibration-summary">
             <Tag tone={profile.calibration && !stale ? 'good' : 'pending'}>

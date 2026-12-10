@@ -10,10 +10,9 @@ fn activa_todas_las_versiones_con_perfil_base() {
             let plan = for_activation(&base, &settings).unwrap();
             assert!(plan.initial);
             assert!(plan.steps.iter().any(|step| step.dy > 0));
-            assert!(plan
-                .steps
-                .iter()
-                .all(|step| step.dx == 0 && (0..=1).contains(&step.dy)));
+            assert!(plan.steps.iter().all(
+                |step| step.dx == 0 && (0..=i32::from(base.initial_counts)).contains(&step.dy)
+            ));
             assert!(base.calibration.is_none());
         }
     }
@@ -88,4 +87,24 @@ fn lee_perfiles_anteriores_y_rechaza_activacion_de_intensidad_cero() {
     .unwrap();
     assert_eq!(profile.initial_counts, 1);
     assert!(for_activation(&profile, &Settings::default()).is_err());
+}
+
+#[test]
+fn el_ajuste_base_aumenta_el_recorrido_vertical_en_ak_y_ump() {
+    let settings = Settings::default();
+    for (id, before, after) in [("kl-545:2", 20, 164), ("cb45:3", 22, 175)] {
+        let mut profile = Profile::base(id, &settings);
+        let current = for_activation(&profile, &settings).unwrap();
+        assert_eq!(current.steps.iter().map(|step| step.dy).sum::<i32>(), after);
+        profile.initial_counts = 1;
+        let previous = for_activation(&profile, &settings).unwrap();
+        assert_eq!(
+            previous.steps.iter().map(|step| step.dy).sum::<i32>(),
+            before
+        );
+        assert_eq!(
+            current.steps.last().unwrap().ms,
+            previous.steps.last().unwrap().ms
+        );
+    }
 }

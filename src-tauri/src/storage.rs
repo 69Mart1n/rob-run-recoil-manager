@@ -1,4 +1,4 @@
-use crate::domain::{Outcome, Profile, Settings, Transfer, WEAPONS};
+use crate::domain::{Outcome, Profile, Settings, Transfer, INITIAL_COUNTS, WEAPONS};
 use rusqlite::{params, Connection};
 use serde::Serialize;
 use std::{
@@ -30,7 +30,7 @@ impl Database {
         let version: i64 = tx
             .pragma_query_value(None, "user_version", |row| row.get(0))
             .map_err(db_error)?;
-        if !(0..=2).contains(&version) {
+        if !(0..=3).contains(&version) {
             return Err("La base local corresponde a otra versión de la aplicación.".into());
         }
         if version == 0 {
@@ -58,7 +58,20 @@ impl Database {
                     .map_err(db_error)?;
                 }
             }
-            tx.pragma_update(None, "user_version", 2)
+        }
+        if (1..3).contains(&version) {
+            tx.execute(
+                "UPDATE profiles SET data = json_set(data, '$.initialCounts', ?1)
+                 WHERE json_extract(data, '$.name') = 'Perfil base'
+                   AND json_extract(data, '$.intensity') = 100
+                   AND COALESCE(json_extract(data, '$.initialCounts'), 1) = 1
+                   AND json_extract(data, '$.calibration') IS NULL",
+                [INITIAL_COUNTS],
+            )
+            .map_err(db_error)?;
+        }
+        if version < 3 {
+            tx.pragma_update(None, "user_version", 3)
                 .map_err(db_error)?;
         }
         tx.commit().map_err(db_error)?;

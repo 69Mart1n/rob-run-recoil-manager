@@ -81,7 +81,7 @@ export const markLabel = (variant: Variant) => 'MK' + variant.mark
 
 export function newProfile(variant: Variant, settings: Settings): Profile {
   return { id: 0, name: 'Nuevo perfil', variant: variant.id, intensity: 100,
-    intervalMs: settings.intervalMs, initialCounts: 1, calibration: null, calibratedWith: null }
+    intervalMs: settings.intervalMs, initialCounts: 8, calibration: null, calibratedWith: null }
 }
 
 export function matchesDevice(settings: Settings, saved: Settings | null) {

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Activity, AlertCircle, ArrowUpToLine, Boxes, Braces, CheckCircle2, ChevronRight, HardDrive, Mouse, Plus, Power, Search, Settings2, X } from 'lucide-react'
+import { Activity, AlertCircle, ArrowUpToLine, Boxes, Braces, CheckCircle2, ChevronRight, HardDrive, Mouse, Plus, Power, Save, Search, Settings2, X } from 'lucide-react'
 import { api, catalog, errorText, fmt, markLabel, newProfile, type MouseStatus, type MouseStep, type Profile, type Settings, type Variant, type Weapon } from './model'
 import { Overview } from './Overview'
 import { Simulator } from './Simulator'
@@ -89,6 +89,10 @@ function App() {
   const activeVariant = activeWeapon?.variants.find(v => v.id === mouse?.variant)
   const runningSelected = mouse?.profileId === profile.id && mouse.phase !== 'blocked'
   const dirty = !profile.id || JSON.stringify(profile) !== JSON.stringify(saved)
+  const applying = runningSelected && dirty
+  const canDeactivate = runningSelected && !applying
+  const activationLabel = applying ? (mouse.phase === 'paused' ? 'Aplicar y reanudar' : 'Aplicar cambios')
+    : (canDeactivate ? 'Desactivar ' : 'Activar ') + weapon.name + ' ' + markLabel(variant)
   const cleanQuery = query.trim().toLocaleLowerCase('es')
   const visible = catalog.filter(item => [item.name, item.model, item.category,
     item.variants.some(version => version.police) ? 'Policía Policia' : '',
@@ -218,7 +222,7 @@ function App() {
       <div className="sidebar-bottom">
         <div className="device"><Mouse size={19} /><div><strong>{settings.mouse}</strong>
           <small>{fmt(settings.dpi)} DPI <b>·</b> {fmt(settings.pollingHz)} Hz</small></div></div>
-        <div className="local"><HardDrive size={13} /><span>Datos locales</span><small>v1.2.2</small></div>
+        <div className="local"><HardDrive size={13} /><span>Datos locales</span><small>v1.2.3</small></div>
       </div>
     </aside>
     <main className="workspace">
@@ -255,10 +259,10 @@ function App() {
               onClick={() => setVariant(mark)}>{markLabel(mark)}</button>)}</div>
           </div>
           {page === 'catalog' && <div className="toolbar-actions">
-            <button className={'button ' + (runningSelected ? 'secondary' : 'primary')}
-              onClick={runningSelected ? deactivateMouse : activateMouse} disabled={busy}>
-              {runningSelected ? <Power size={15} /> : <Mouse size={15} />}
-              {runningSelected ? 'Desactivar ' : 'Activar '}{weapon.name} {markLabel(variant)}
+            <button className={'button ' + (canDeactivate ? 'secondary' : 'primary')}
+              onClick={canDeactivate ? deactivateMouse : activateMouse} disabled={busy}>
+              {applying ? <Save size={15} /> : canDeactivate ? <Power size={15} /> : <Mouse size={15} />}
+              {activationLabel}
             </button>
             <button className="button secondary" onClick={testMouse} disabled={busy}>Probar clics</button>
             <button className="button secondary" onClick={importFile} disabled={busy}><ArrowUpToLine size={15} />Importar</button>

@@ -3,6 +3,7 @@ use std::sync::LazyLock;
 
 pub type Outcome<T> = Result<T, String>;
 pub type Point = [f64; 2];
+pub const INITIAL_COUNTS: u16 = 8;
 
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -112,7 +113,7 @@ pub struct Profile {
     pub variant: String,
     pub intensity: u16,
     pub interval_ms: u16,
-    #[serde(default = "initial_counts_default")]
+    #[serde(default = "legacy_initial_counts")]
     pub initial_counts: u16,
     pub calibration: Option<Calibration>,
     pub calibrated_with: Option<Settings>,
@@ -126,7 +127,7 @@ impl Profile {
             variant: variant.into(),
             intensity: 100,
             interval_ms: settings.interval_ms,
-            initial_counts: initial_counts_default(),
+            initial_counts: INITIAL_COUNTS,
             calibration: None,
             calibrated_with: None,
         }
@@ -173,7 +174,7 @@ impl Profile {
     }
 }
 
-fn initial_counts_default() -> u16 {
+fn legacy_initial_counts() -> u16 {
     1
 }
 
