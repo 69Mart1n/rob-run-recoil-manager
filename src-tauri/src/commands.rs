@@ -69,6 +69,11 @@ fn activate_mouse(
 }
 
 #[tauri::command]
+fn preview_mouse(db: State<'_, Arc<Database>>, profile: Profile) -> Outcome<Vec<movement::Step>> {
+    Ok(movement::for_activation(&profile, &db.settings()?)?.steps)
+}
+
+#[tauri::command]
 fn mouse_status(control: State<'_, Control>) -> Outcome<Option<Status>> {
     control.status()
 }
@@ -235,6 +240,7 @@ pub fn run() {
             remove_profile,
             save_settings,
             activate_mouse,
+            preview_mouse,
             mouse_status,
             toggle_mouse,
             stop_mouse,

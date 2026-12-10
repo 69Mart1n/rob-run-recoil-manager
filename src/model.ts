@@ -54,6 +54,7 @@ export interface MouseStatus {
   phase: 'active' | 'paused' | 'blocked'
   initial: boolean
 }
+export interface MouseStep { ms: number; dx: number; dy: number }
 
 export const catalog = data as Weapon[]
 export const defaultOptions: Options = { trigger: 'capsLock', requireAds: false }
@@ -64,6 +65,7 @@ export const api = {
   removeProfile: (id: number) => invoke<void>('remove_profile', { id }),
   saveSettings: (settings: Settings) => invoke<Settings>('save_settings', { settings }),
   activateMouse: (profile: Profile) => invoke<{ status: MouseStatus; profile: Profile }>('activate_mouse', { profile }),
+  previewMouse: (profile: Profile) => invoke<MouseStep[]>('preview_mouse', { profile }),
   mouseStatus: () => invoke<MouseStatus | null>('mouse_status'),
   toggleMouse: () => invoke<void>('toggle_mouse'),
   stopMouse: () => invoke<void>('stop_mouse'),

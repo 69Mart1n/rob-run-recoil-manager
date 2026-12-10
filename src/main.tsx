@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Activity, AlertCircle, ArrowUpToLine, Boxes, Braces, CheckCircle2, ChevronRight, HardDrive, Mouse, Plus, Power, Search, Settings2, X } from 'lucide-react'
-import { api, catalog, errorText, fmt, markLabel, newProfile, type MouseStatus, type Profile, type Settings, type Variant, type Weapon } from './model'
+import { api, catalog, errorText, fmt, markLabel, newProfile, type MouseStatus, type MouseStep, type Profile, type Settings, type Variant, type Weapon } from './model'
 import { Overview } from './Overview'
 import { Simulator } from './Simulator'
 import { Script } from './Script'
 import { SettingsPage } from './SettingsPage'
 import { Modal, Tag } from './ui'
+import { MouseTest } from './MouseTest'
 import './style.css'
 
 type Page = 'catalog' | 'simulator' | 'lua' | 'settings'
@@ -33,6 +34,7 @@ function App() {
   const [confirm, setConfirm] = useState<Profile>()
   const [startupError, setStartupError] = useState('')
   const [mouse, setMouse] = useState<MouseStatus | null>(null)
+  const [mouseTest, setMouseTest] = useState<{ steps: MouseStep[]; label: string }>()
   const mouseRevision = useRef(0)
   const monitoringMouse = mouse !== null
   useEffect(() => {
@@ -153,6 +155,13 @@ function App() {
     })
   }
 
+  function testMouse() {
+    void perform(async () => {
+      const steps = await api.previewMouse(profile)
+      setMouseTest({ steps, label: weapon.name + ' ' + markLabel(variant) + ' · ' + profile.name })
+    })
+  }
+
   function persist(value: Profile, message: string, clear = true) {
     void perform(async () => {
       const returned = await api.saveProfile(value)
@@ -209,7 +218,7 @@ function App() {
       <div className="sidebar-bottom">
         <div className="device"><Mouse size={19} /><div><strong>{settings.mouse}</strong>
           <small>{fmt(settings.dpi)} DPI <b>·</b> {fmt(settings.pollingHz)} Hz</small></div></div>
-        <div className="local"><HardDrive size={13} /><span>Datos locales</span><small>v1.2.1</small></div>
+        <div className="local"><HardDrive size={13} /><span>Datos locales</span><small>v1.2.2</small></div>
       </div>
     </aside>
     <main className="workspace">
@@ -228,7 +237,7 @@ function App() {
             {mouse.initial && <Tag tone="estimate">Ajuste inicial</Tag>}
           </div>
           <div>
-            {mouse.phase !== 'blocked' && <small>Clic derecho + izquierdo · Solo hacia abajo · Bloq Mayús</small>}
+            {mouse.phase !== 'blocked' && <small>Solo en ROB RUN · Ambos clics · Bloq Mayús</small>}
             {mouse.phase !== 'blocked' && <button className="button secondary" disabled={busy}
               onClick={() => void perform(async () => api.toggleMouse())}>
               {mouse.phase === 'active' ? 'Pausar' : 'Reanudar'}
@@ -251,6 +260,7 @@ function App() {
               {runningSelected ? <Power size={15} /> : <Mouse size={15} />}
               {runningSelected ? 'Desactivar ' : 'Activar '}{weapon.name} {markLabel(variant)}
             </button>
+            <button className="button secondary" onClick={testMouse} disabled={busy}>Probar clics</button>
             <button className="button secondary" onClick={importFile} disabled={busy}><ArrowUpToLine size={15} />Importar</button>
             <button className="button secondary" onClick={startProfile} disabled={busy}><Plus size={17} />Nuevo perfil</button>
           </div>}
@@ -276,6 +286,7 @@ function App() {
       {notice.error ? <AlertCircle size={18} /> : <CheckCircle2 size={18} />}
       <span>{notice.text}</span><button className="icon-button" aria-label="Cerrar mensaje" onClick={() => setNotice(undefined)}><X size={16} /></button>
     </div>}
+    {mouseTest && <MouseTest {...mouseTest} close={() => setMouseTest(undefined)} />}
     {confirm && <Modal title="Eliminar perfil" close={() => setConfirm(undefined)}>
       <p>Se eliminará «{confirm.name}» de esta versión.</p>
       <div className="dialog-actions"><button autoFocus className="button secondary" onClick={() => setConfirm(undefined)}>Cancelar</button>

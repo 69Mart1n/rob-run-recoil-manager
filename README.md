@@ -4,7 +4,7 @@ Aplicación de escritorio en español para Windows 10 y 11 (x64), con tema oscur
 
 ## Instalación
 
-1. Cerrá la app si está abierta. Descargá y ejecutá **SixNine-NoReoil-1.2.1-x64-setup.exe**. [Descarga de la versión v1.2.1](https://github.com/69Mart1n/rob-run-recoil-manager/releases/tag/v1.2.1)
+1. Cerrá la app si está abierta. Descargá y ejecutá **SixNine-NoReoil-1.2.2-x64-setup.exe**. [Descarga de la versión v1.2.2](https://github.com/69Mart1n/rob-run-recoil-manager/releases/tag/v1.2.2)
 2. Abrí **SixNine NoReoil** desde el menú Inicio.
 3. Seleccioná un arma en la barra lateral y **MK1**, **MK2** o **MK3** en la parte superior. Para el AK, el nombre del catálogo del juego es **KL-545**. Para el M4, es **RC 5.56**.
 4. Buscá **policía** en el catálogo para encontrar el **CB45 (UMP)**, el **AP Scalar** y el **RC 5.56**. La ficha de cada versión indica el rango de policía cuando figura en un kit publicado.
@@ -17,6 +17,8 @@ El instalador NSIS es por usuario y está sin firma digital. Incluye el instalad
 2. Pulsá **Activar AK MK1**. El **Perfil base** arranca con un ajuste inicial de prueba y queda activo en el acto. Si guardaste una calibración para tus ajustes actuales, la app aplica esa calibración. La barra de estado indica el arma, la variante y el perfil activos.
 3. Con ROB RUN en primer plano, mantené **clic derecho para apuntar** y, sin soltarlo, presioná **clic izquierdo**. Mientras mantenés ambos, la secuencia mueve la mira solo hacia abajo. Comienza al presionar el segundo botón y termina al completar el patrón o al soltar cualquiera de los dos.
 4. Pulsá **Bloq Mayús** en la app o en ROB RUN para pausar o reanudar. También podés usar **Pausar** y **Reanudar** en la barra de estado. El estado de la app es independiente de la luz del teclado. **Desactivar** detiene el control. Podés activar otro perfil para sustituir el anterior.
+
+Para verificar la combinación desde Windows, elegí **Probar clics** y mantené ambos botones dentro del recuadro. La mira de prueba reproduce el plan vertical del perfil seleccionado y muestra el desplazamiento en cuentas. Se detiene al soltar un botón o salir del recuadro. La prueba mueve únicamente la mira del recuadro.
 
 El ajuste inicial arranca en **1 cuenta por intervalo entre disparos**, a intensidad nominal del 100 %. Si hay un patrón publicado, esa cantidad limita el desplazamiento vertical del patrón reescalado. En variantes sin patrón publicado, la cantidad se usa como movimiento vertical fijo. Podés cambiarla en **Perfil seleccionado**. Es un ajuste de prueba y queda identificado en el estado **Ajuste inicial**. Una medición guardada aporta los tramos de compensación hacia abajo. Cuando esos tramos se redondean a cero, el control puede usar el ajuste inicial.
 

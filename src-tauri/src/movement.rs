@@ -1,6 +1,7 @@
 use crate::domain::{variant, Outcome, Point, Profile, Settings, Variant};
+use serde::Serialize;
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Serialize)]
 pub struct Step {
     pub ms: u32,
     pub dx: i32,
