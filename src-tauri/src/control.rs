@@ -1,6 +1,6 @@
 use crate::{
     domain::{Outcome, Profile},
-    movement::Step,
+    movement::{ActivationPlan, Step},
 };
 use serde::Serialize;
 use std::{
@@ -39,6 +39,7 @@ pub struct Status {
     variant: String,
     profile_name: String,
     phase: Phase,
+    initial: bool,
 }
 
 #[derive(Default)]
@@ -63,17 +64,12 @@ impl Control {
         Ok(())
     }
 
-    pub fn activate(&self, profile: Profile, steps: Vec<Step>) -> Outcome<Status> {
-        if !steps.iter().any(|step| step.dx != 0 || step.dy != 0) {
-            return Err(
-                "El perfil no genera movimiento. Revisá la intensidad y la calibración.".into(),
-            );
-        }
+    pub fn activate(&self, profile: Profile, plan: ActivationPlan) -> Outcome<Status> {
         let mut slot = self.slot()?;
         if let Some(worker) = slot.take() {
             worker.stop();
         }
-        let running = Worker::start(profile, steps)?;
+        let running = Worker::start(profile, plan)?;
         let status = running.status();
         *slot = Some(running);
         Ok(status)
@@ -95,6 +91,7 @@ impl Control {
 
 struct Worker {
     profile: Profile,
+    initial: bool,
     stop: Arc<AtomicBool>,
     toggle: Arc<AtomicBool>,
     phase: Arc<AtomicU8>,
@@ -102,7 +99,8 @@ struct Worker {
 }
 
 impl Worker {
-    fn start(profile: Profile, steps: Vec<Step>) -> Outcome<Self> {
+    fn start(profile: Profile, plan: ActivationPlan) -> Outcome<Self> {
+        let ActivationPlan { steps, initial } = plan;
         let stop = Arc::new(AtomicBool::new(false));
         let toggle = Arc::new(AtomicBool::new(false));
         let phase = Arc::new(AtomicU8::new(Phase::Active as u8));
@@ -138,6 +136,7 @@ impl Worker {
             .map_err(|err| format!("No se pudo iniciar el control del mouse. {err}"))?;
         Ok(Self {
             profile,
+            initial,
             stop,
             toggle,
             phase,
@@ -151,6 +150,7 @@ impl Worker {
             variant: self.profile.variant.clone(),
             profile_name: self.profile.name.clone(),
             phase: Phase::from_atomic(&self.phase),
+            initial: self.initial,
         }
     }
 

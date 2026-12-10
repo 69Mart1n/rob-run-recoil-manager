@@ -1,4 +1,4 @@
-import { ArrowDownToLine, ArrowUpRight, Crosshair, Gauge, Layers3, Mouse, Power, Save, Timer, Copy, Trash2 } from 'lucide-react'
+import { ArrowDownToLine, ArrowUpRight, Crosshair, Gauge, Layers3, Save, Timer, Copy, Trash2 } from 'lucide-react'
 import { Chart } from './Chart'
 import { counts, cumulative, fmt, markLabel, matchesDevice, type Profile, type Settings, type Variant, type Weapon } from './model'
 import { NumberField, Range, Tag } from './ui'
@@ -7,17 +7,17 @@ interface Props {
   weapon: Weapon; variant: Variant; settings: Settings; profile: Profile; profiles: Profile[]; busy: boolean
   choose: (id: number) => void; change: (value: Profile) => void; save: () => void
   duplicate: () => void; remove: () => void; exportFile: () => void
-  simulate: () => void; activate: () => void; deactivate: () => void
-  running: boolean; copySource: () => void; dirty: boolean
+  simulate: () => void; copySource: () => void; dirty: boolean
 }
 
 export function Overview({ weapon, variant, settings, profile, profiles, busy, choose, change, save, duplicate,
-  remove, exportFile, simulate, activate, deactivate, running, copySource, dirty }: Props) {
+  remove, exportFile, simulate, copySource, dirty }: Props) {
   const calibrated = counts(variant, profile.calibration)
   const pattern = variant.pattern ?? calibrated
   const total = pattern ? cumulative(pattern).at(-1) : null
   const unit = variant.pattern ? 'u. del gráfico' : 'cuentas'
   const stale = profile.calibration && !matchesDevice(settings, profile.calibratedWith)
+  const willUseInitial = !profile.calibration || stale
   const stats = [
     { label: 'Cadencia', value: fmt(variant.rpm), unit: 'RPM', icon: Gauge },
     { label: 'Cargador', value: fmt(variant.magazine), unit: 'cartuchos', icon: Layers3 },
@@ -68,19 +68,20 @@ export function Overview({ weapon, variant, settings, profile, profiles, busy, c
             change={intensity => change({ ...profile, intensity })} />
           <NumberField label="Intervalo de movimiento" value={profile.intervalMs} min={1} max={250} unit="ms"
             change={intervalMs => change({ ...profile, intervalMs })} />
+          {willUseInitial && <>
+            <NumberField label="Movimiento inicial por intervalo" value={profile.initialCounts} min={1} max={32} unit="cuentas"
+              change={initialCounts => change({ ...profile, initialCounts })} />
+            <p className="field-help">{variant.pattern
+              ? 'Límite de prueba aplicado a la forma del patrón publicado.'
+              : 'Movimiento vertical fijo elegido para probar esta arma.'}</p>
+          </>}
           <div className="calibration-summary">
             <Tag tone={profile.calibration && !stale ? 'good' : 'pending'}>
-              {stale ? 'Revisar calibración' : profile.calibration ? 'Calibración guardada' : 'Pendiente de calibración'}
+              {willUseInitial ? 'Ajuste inicial disponible' : 'Calibración guardada'}
             </Tag>
             <button type="button" className="button subtle" onClick={simulate}>Calibrar <ArrowUpRight size={14} /></button>
           </div>
           <button className="button secondary full" disabled={busy || !dirty}><Save size={16} />Guardar perfil</button>
-          <button className={'button full ' + (running ? 'secondary' : 'primary')} type="button"
-            onClick={running ? deactivate : activate}
-            disabled={busy || (!running && (dirty || !profile.calibration || Boolean(stale) || !profile.intensity))}>
-            {running ? <Power size={16} /> : <Mouse size={16} />}
-            {running ? 'Desactivar ' : 'Activar '}{weapon.name} {markLabel(variant)}
-          </button>
         </form>
         <div className="panel-footer profile-actions">
           <button className="button subtle" onClick={duplicate} disabled={busy || !profile.id}><Copy size={15} />Duplicar</button>

@@ -5,6 +5,7 @@ use crate::{
     movement,
     storage::{Database, Snapshot},
 };
+use serde::Serialize;
 use std::{fs::File, io::Read, path::Path, sync::Arc};
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
@@ -49,20 +50,22 @@ fn save_settings(
     Ok(saved)
 }
 
+#[derive(Serialize)]
+struct Activation {
+    status: Status,
+    profile: Profile,
+}
+
 #[tauri::command]
 fn activate_mouse(
     db: State<'_, Arc<Database>>,
     control: State<'_, Control>,
-    id: i64,
-) -> Outcome<Status> {
-    let snapshot = db.snapshot()?;
-    let profile = snapshot
-        .profiles
-        .into_iter()
-        .find(|profile| id == profile.id)
-        .ok_or("Guardá el perfil antes de activarlo.")?;
-    let steps = movement::compile(&profile, &snapshot.settings)?;
-    control.activate(profile, steps)
+    profile: Profile,
+) -> Outcome<Activation> {
+    let plan = movement::for_activation(&profile, &db.settings()?)?;
+    let profile = db.save(profile)?;
+    let status = control.activate(profile.clone(), plan)?;
+    Ok(Activation { status, profile })
 }
 
 #[tauri::command]

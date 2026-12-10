@@ -85,6 +85,7 @@ function App() {
   const profile = drafts[draftKey(chosen)] ?? (chosen && saved ? saved : newProfile(variant, settings))
   const activeWeapon = mouse ? catalog.find(item => item.variants.some(v => v.id === mouse.variant)) : undefined
   const activeVariant = activeWeapon?.variants.find(v => v.id === mouse?.variant)
+  const runningSelected = mouse?.profileId === profile.id && mouse.phase !== 'blocked'
   const dirty = !profile.id || JSON.stringify(profile) !== JSON.stringify(saved)
   const cleanQuery = query.trim().toLocaleLowerCase('es')
   const visible = catalog.filter(item => [item.name, item.model, item.category,
@@ -104,6 +105,14 @@ function App() {
 
   function updateProfile(value: Profile) {
     setDrafts(previous => ({ ...previous, [draftKey(value.id)]: value }))
+  }
+
+  function clearDraft(id: number) {
+    setDrafts(previous => {
+      const copy = { ...previous }
+      delete copy[draftKey(id)]
+      return copy
+    })
   }
 
   function receiveProfile(value: Profile) {
@@ -128,7 +137,9 @@ function App() {
 
   function activateMouse() {
     void perform(async () => {
-      const status = await api.activateMouse(profile.id)
+      const { status, profile: stored } = await api.activateMouse(profile)
+      clearDraft(profile.id)
+      receiveProfile(stored)
       mouseRevision.current++
       setMouse(status)
     })
@@ -145,11 +156,7 @@ function App() {
   function persist(value: Profile, message: string, clear = true) {
     void perform(async () => {
       const returned = await api.saveProfile(value)
-      if (clear) setDrafts(previous => {
-        const copy = { ...previous }
-        delete copy[draftKey(value.id)]
-        return copy
-      })
+      if (clear) clearDraft(value.id)
       receiveProfile(returned)
       report(message)
     })
@@ -202,7 +209,7 @@ function App() {
       <div className="sidebar-bottom">
         <div className="device"><Mouse size={19} /><div><strong>{settings.mouse}</strong>
           <small>{fmt(settings.dpi)} DPI <b>·</b> {fmt(settings.pollingHz)} Hz</small></div></div>
-        <div className="local"><HardDrive size={13} /><span>Datos locales</span><small>v1.1.0</small></div>
+        <div className="local"><HardDrive size={13} /><span>Datos locales</span><small>v1.1.1</small></div>
       </div>
     </aside>
     <main className="workspace">
@@ -218,6 +225,7 @@ function App() {
             </Tag>
             <strong>{activeWeapon && activeVariant ? activeWeapon.name + ' ' + markLabel(activeVariant) : mouse.variant}</strong>
             <span>{mouse.profileName}</span>
+            {mouse.initial && <Tag tone="estimate">Ajuste inicial</Tag>}
           </div>
           <div>
             {mouse.phase !== 'blocked' && <small>ROB RUN en primer plano · Bloq Mayús pausa o reanuda</small>}
@@ -238,16 +246,19 @@ function App() {
               onClick={() => setVariant(mark)}>{markLabel(mark)}</button>)}</div>
           </div>
           {page === 'catalog' && <div className="toolbar-actions">
+            <button className={'button ' + (runningSelected ? 'secondary' : 'primary')}
+              onClick={runningSelected ? deactivateMouse : activateMouse} disabled={busy}>
+              {runningSelected ? <Power size={15} /> : <Mouse size={15} />}
+              {runningSelected ? 'Desactivar ' : 'Activar '}{weapon.name} {markLabel(variant)}
+            </button>
             <button className="button secondary" onClick={importFile} disabled={busy}><ArrowUpToLine size={15} />Importar</button>
-            <button className="button primary" onClick={startProfile} disabled={busy}><Plus size={17} />Nuevo perfil</button>
+            <button className="button secondary" onClick={startProfile} disabled={busy}><Plus size={17} />Nuevo perfil</button>
           </div>}
         </div>}
         {page === 'catalog' && <Overview weapon={weapon} variant={variant} settings={settings} profile={profile}
           profiles={options} choose={chooseProfile} change={updateProfile} busy={busy} dirty={dirty}
           save={() => persist(profile, 'Perfil guardado.')}
           simulate={() => setPage('simulator')}
-          activate={activateMouse} deactivate={deactivateMouse}
-          running={mouse?.profileId === profile.id && mouse.phase !== 'blocked'}
           copySource={() => navigator.clipboard.writeText(weapon.source).then(() => report('Enlace de la fuente copiado.'),
             () => report('No se pudo acceder al portapapeles.', true))}
           duplicate={() => persist({ ...profile, id: 0, name: [...profile.name].slice(0, 72).join('') + ' (copia)' }, 'Perfil duplicado.', false)}

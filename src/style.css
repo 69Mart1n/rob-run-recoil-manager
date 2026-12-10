@@ -93,6 +93,7 @@ textarea { font-family: Consolas, monospace; resize: vertical; line-height: 1.5;
 .content { width: 100%; max-width: 1470px; margin: 0 auto; padding: 20px 25px 26px; }
 .toolbar, .toolbar-actions, .page-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .toolbar { margin-bottom: 15px; }
+.toolbar-actions { flex-wrap: wrap; }
 .mouse-status {
   display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 7px 12px;
   margin-bottom: 13px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); padding: 6px 9px;

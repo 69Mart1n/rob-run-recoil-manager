@@ -112,6 +112,8 @@ pub struct Profile {
     pub variant: String,
     pub intensity: u16,
     pub interval_ms: u16,
+    #[serde(default = "initial_counts_default")]
+    pub initial_counts: u16,
     pub calibration: Option<Calibration>,
     pub calibrated_with: Option<Settings>,
 }
@@ -124,6 +126,7 @@ impl Profile {
             variant: variant.into(),
             intensity: 100,
             interval_ms: settings.interval_ms,
+            initial_counts: initial_counts_default(),
             calibration: None,
             calibrated_with: None,
         }
@@ -139,6 +142,9 @@ impl Profile {
         }
         if self.intensity > 200 {
             return Err("La intensidad debe estar entre 0 y 200 %.".into());
+        }
+        if !(1..=32).contains(&self.initial_counts) {
+            return Err("El movimiento inicial debe estar entre 1 y 32 cuentas.".into());
         }
         check_interval(self.interval_ms)?;
         match (&self.calibration, &self.calibrated_with) {
@@ -165,6 +171,10 @@ impl Profile {
             ),
         }
     }
+}
+
+fn initial_counts_default() -> u16 {
+    1
 }
 
 impl Calibration {

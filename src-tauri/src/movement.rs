@@ -1,4 +1,4 @@
-use crate::domain::{variant, Outcome, Profile, Settings};
+use crate::domain::{variant, Outcome, Point, Profile, Settings, Variant};
 
 #[derive(Clone, Copy)]
 pub struct Step {
@@ -7,23 +7,77 @@ pub struct Step {
     pub dy: i32,
 }
 
+pub struct ActivationPlan {
+    pub steps: Vec<Step>,
+    pub initial: bool,
+}
+
+pub fn for_activation(profile: &Profile, settings: &Settings) -> Outcome<ActivationPlan> {
+    profile.check()?;
+    let item = variant(&profile.variant)?;
+    let calibration = profile
+        .calibration
+        .as_ref()
+        .filter(|_| matches_settings(profile, settings));
+    let deltas = match calibration {
+        Some(calibration) => calibration.deltas(item)?,
+        None => initial_deltas(item, f64::from(profile.initial_counts)),
+    };
+    let steps = compile_deltas(profile, item, &deltas)?;
+    if !steps.iter().any(|step| step.dx != 0 || step.dy != 0) {
+        return Err(
+            "El perfil no genera movimiento. Subí la intensidad o el movimiento inicial.".into(),
+        );
+    }
+    Ok(ActivationPlan {
+        steps,
+        initial: calibration.is_none(),
+    })
+}
+
+fn initial_deltas(item: &Variant, amount: f64) -> Vec<Point> {
+    if let Some(pattern) = &item.pattern {
+        let peak = pattern
+            .iter()
+            .flatten()
+            .map(|axis| axis.abs())
+            .fold(0.0, f64::max);
+        if peak > 0.0 {
+            let scale = amount / peak;
+            return pattern
+                .iter()
+                .map(|[x, y]| [x * scale, y * scale])
+                .collect();
+        }
+    }
+    // El ajuste manual es un movimiento vertical elegido, sin datos de retroceso.
+    vec![[0.0, -amount]; item.magazine - 1]
+}
+
+fn matches_settings(profile: &Profile, settings: &Settings) -> bool {
+    profile
+        .calibrated_with
+        .as_ref()
+        .is_some_and(|saved| saved.same_device(settings))
+}
+
 pub fn compile(profile: &Profile, settings: &Settings) -> Outcome<Vec<Step>> {
     profile.check()?;
     let calibration = profile
         .calibration
         .as_ref()
         .ok_or("Guardá una calibración para usar este perfil.")?;
-    if !profile
-        .calibrated_with
-        .as_ref()
-        .is_some_and(|saved| saved.same_device(settings))
-    {
+    if !matches_settings(profile, settings) {
         return Err(
             "Los ajustes del mouse cambiaron. Revisá y volvé a guardar la calibración.".into(),
         );
     }
     let item = variant(&profile.variant)?;
     let deltas = calibration.deltas(item)?;
+    compile_deltas(profile, item, &deltas)
+}
+
+fn compile_deltas(profile: &Profile, item: &Variant, deltas: &[Point]) -> Outcome<Vec<Step>> {
     let strength = f64::from(profile.intensity) / 100.0;
     let mut target = [0.0, 0.0];
     let mut rounded = [0_i32, 0_i32];
@@ -54,3 +108,6 @@ pub fn compile(profile: &Profile, settings: &Settings) -> Outcome<Vec<Step>> {
     }
     Ok(steps)
 }
+
+#[cfg(test)]
+mod tests;
