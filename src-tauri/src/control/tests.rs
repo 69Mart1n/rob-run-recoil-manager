@@ -15,11 +15,20 @@ const STEPS: [Step; 2] = [
 ];
 
 fn sample(left: bool, caps: bool, focus: Focus) -> Sample {
-    Sample { left, caps, focus }
+    buttons(left, true, caps, focus)
+}
+
+fn buttons(left: bool, right: bool, caps: bool, focus: Focus) -> Sample {
+    Sample {
+        left,
+        right,
+        caps,
+        focus,
+    }
 }
 
 #[test]
-fn activa_con_un_clic_y_detiene_al_soltar() {
+fn inicia_con_ambos_clics_y_detiene_al_soltar_el_izquierdo() {
     let mut run = Session::new(sample(true, false, Focus::Manager));
     assert_eq!(run.phase(), Phase::Active);
     assert!(run.tick(sample(true, false, GAME), 100, &STEPS).is_none());
@@ -27,13 +36,76 @@ fn activa_con_un_clic_y_detiene_al_soltar() {
     run.tick(sample(true, false, GAME), 120, &STEPS);
     assert_eq!(
         run.tick(sample(true, false, GAME), 130, &STEPS),
-        Some(Motion {
-            window: 123,
-            dx: -1,
-            dy: 3
-        })
+        Some(Motion { window: 123, dy: 3 })
     );
     assert!(run.tick(sample(false, false, GAME), 140, &STEPS).is_none());
+}
+
+#[test]
+fn pulsar_un_solo_boton_no_mueve_y_soltar_el_derecho_cancela() {
+    let mut run = Session::new(buttons(false, false, false, GAME));
+    assert!(run
+        .tick(buttons(true, false, false, GAME), 10, &STEPS)
+        .is_none());
+    assert!(run
+        .tick(buttons(true, false, false, GAME), 40, &STEPS)
+        .is_none());
+    assert!(run
+        .tick(buttons(true, true, false, GAME), 50, &STEPS)
+        .is_none());
+    assert_eq!(
+        run.tick(buttons(true, true, false, GAME), 60, &STEPS),
+        Some(Motion { window: 123, dy: 3 })
+    );
+    assert!(run
+        .tick(buttons(true, false, false, GAME), 70, &STEPS)
+        .is_none());
+    assert!(run
+        .tick(buttons(false, true, false, GAME), 80, &STEPS)
+        .is_none());
+    assert!(run
+        .tick(buttons(false, true, false, GAME), 100, &STEPS)
+        .is_none());
+    assert!(run
+        .tick(buttons(true, true, false, GAME), 110, &STEPS)
+        .is_none());
+    assert_eq!(
+        run.tick(buttons(true, true, false, GAME), 120, &STEPS),
+        Some(Motion { window: 123, dy: 3 })
+    );
+}
+
+#[test]
+fn descarta_los_pasos_laterales_y_hacia_arriba() {
+    let steps = [
+        Step {
+            ms: 10,
+            dx: 5,
+            dy: 0,
+        },
+        Step {
+            ms: 20,
+            dx: 0,
+            dy: -3,
+        },
+        Step {
+            ms: 30,
+            dx: -7,
+            dy: 3,
+        },
+    ];
+    let mut run = Session::new(buttons(false, false, false, GAME));
+    run.tick(buttons(true, true, false, GAME), 0, &steps);
+    assert!(run
+        .tick(buttons(true, true, false, GAME), 10, &steps)
+        .is_none());
+    assert!(run
+        .tick(buttons(true, true, false, GAME), 20, &steps)
+        .is_none());
+    assert_eq!(
+        run.tick(buttons(true, true, false, GAME), 30, &steps),
+        Some(Motion { window: 123, dy: 3 })
+    );
 }
 
 #[test]

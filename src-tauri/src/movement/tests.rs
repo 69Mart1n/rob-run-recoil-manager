@@ -13,10 +13,41 @@ fn activa_todas_las_versiones_con_perfil_base() {
             assert!(plan
                 .steps
                 .iter()
-                .all(|step| step.dx.abs() <= 1 && step.dy.abs() <= 1));
+                .all(|step| step.dx == 0 && (0..=1).contains(&step.dy)));
             assert!(base.calibration.is_none());
         }
     }
+}
+
+#[test]
+fn activacion_vertical_conserva_solo_los_tramos_hacia_abajo() {
+    let settings = Settings::default();
+    let mut profile = Profile::base("kl-545:1", &settings);
+    profile.calibration = Some(Calibration::Manual {
+        deltas: vec![[8.0, -20.0], [-9.0, 12.0], [0.0, -10.0]],
+    });
+    profile.calibrated_with = Some(settings.clone());
+    let plan = for_activation(&profile, &settings).unwrap();
+    assert!(!plan.initial);
+    assert!(plan.steps.iter().all(|step| step.dx == 0 && step.dy >= 0));
+    assert_eq!(plan.steps.iter().map(|step| step.dy).sum::<i32>(), 30);
+    assert!(compile(&profile, &settings)
+        .unwrap()
+        .iter()
+        .any(|step| step.dx != 0));
+}
+
+#[test]
+fn usa_el_ajuste_inicial_si_la_muestra_es_solo_horizontal() {
+    let settings = Settings::default();
+    let mut profile = Profile::base("kl-545:1", &settings);
+    profile.calibration = Some(Calibration::Manual {
+        deltas: vec![[5.0, 0.0]],
+    });
+    profile.calibrated_with = Some(settings.clone());
+    let plan = for_activation(&profile, &settings).unwrap();
+    assert!(plan.initial);
+    assert!(plan.steps.iter().any(|step| step.dy > 0));
 }
 
 #[test]

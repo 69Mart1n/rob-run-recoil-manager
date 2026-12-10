@@ -171,14 +171,20 @@ enum Focus {
 #[derive(Clone, Copy)]
 struct Sample {
     left: bool,
+    right: bool,
     caps: bool,
     focus: Focus,
+}
+
+impl Sample {
+    fn both_buttons(self) -> bool {
+        self.left && self.right
+    }
 }
 
 #[derive(Debug, PartialEq, Eq)]
 struct Motion {
     window: usize,
-    dx: i32,
     dy: i32,
 }
 
@@ -225,11 +231,11 @@ impl Session {
             self.press = None;
             return None;
         };
-        if !sample.left || !self.enabled {
+        if !sample.both_buttons() || !self.enabled {
             self.press = None;
             return None;
         }
-        if !previous.left {
+        if !previous.both_buttons() {
             self.press = Some(Press {
                 window,
                 since: now,
@@ -246,12 +252,11 @@ impl Session {
             return None;
         }
         active.step += 1;
-        if step.dx == 0 && step.dy == 0 {
+        if step.dy <= 0 {
             return None;
         }
         Some(Motion {
             window,
-            dx: step.dx,
             dy: step.dy,
         })
     }

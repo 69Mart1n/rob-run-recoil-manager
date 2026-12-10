@@ -31,7 +31,7 @@ export function Simulator({ weapon, variant, profile, settings, busy, peers, sav
     catch (error) { issue = errorText(error) }
   }
   const deltas = counts(variant, calibration) ?? variant.pattern
-  const residual = (deltas ?? []).map(([dx, dy]): Point => [dx * (1 - intensity / 100), dy * (1 - intensity / 100)])
+  const residual = (deltas ?? []).map(([dx, dy]): Point => [dx, dy - Math.min(dy, 0) * intensity / 100])
   const published = weapon.variants.some(v => v.pattern)
   const series: Series[] = view === 'compare'
     ? weapon.variants.flatMap((v, i) => {
@@ -82,7 +82,7 @@ export function Simulator({ weapon, variant, profile, settings, busy, peers, sav
         <p className="note"><CircleHelp size={15} />
           {view === 'compare' ? (published ? 'La comparación usa la misma escala para las versiones con patrón publicado.'
             : 'La comparación muestra las versiones con mediciones compatibles con el dispositivo actual.')
-            : 'La simulación aplica una compensación lineal a cada disparo.'}</p>
+            : 'La simulación del control directo aplica únicamente compensación vertical hacia abajo.'}</p>
       </section>
       <section className="panel">
         <header className="panel-header"><div><h2>Calibración</h2><p>{settings.mouse} · {settings.dpi} DPI</p></div></header>

@@ -19,19 +19,30 @@ pub fn for_activation(profile: &Profile, settings: &Settings) -> Outcome<Activat
         .calibration
         .as_ref()
         .filter(|_| matches_settings(profile, settings));
-    let deltas = match calibration {
-        Some(calibration) => calibration.deltas(item)?,
-        None => initial_deltas(item, f64::from(profile.initial_counts)),
-    };
+    if let Some(calibration) = calibration {
+        let vertical: Vec<Point> = calibration
+            .deltas(item)?
+            .into_iter()
+            .map(|[_, y]| [0.0, y.min(0.0)])
+            .collect();
+        let steps = compile_deltas(profile, item, &vertical)?;
+        if steps.iter().any(|step| step.dy > 0) {
+            return Ok(ActivationPlan {
+                steps,
+                initial: false,
+            });
+        }
+    }
+    let deltas = initial_deltas(item, f64::from(profile.initial_counts));
     let steps = compile_deltas(profile, item, &deltas)?;
-    if !steps.iter().any(|step| step.dx != 0 || step.dy != 0) {
+    if !steps.iter().any(|step| step.dy > 0) {
         return Err(
             "El perfil no genera movimiento. Subí la intensidad o el movimiento inicial.".into(),
         );
     }
     Ok(ActivationPlan {
         steps,
-        initial: calibration.is_none(),
+        initial: true,
     })
 }
 
@@ -39,14 +50,13 @@ fn initial_deltas(item: &Variant, amount: f64) -> Vec<Point> {
     if let Some(pattern) = &item.pattern {
         let peak = pattern
             .iter()
-            .flatten()
-            .map(|axis| axis.abs())
+            .map(|[_, y]| (-y).max(0.0))
             .fold(0.0, f64::max);
         if peak > 0.0 {
             let scale = amount / peak;
             return pattern
                 .iter()
-                .map(|[x, y]| [x * scale, y * scale])
+                .map(|[_, y]| [0.0, y.min(0.0) * scale])
                 .collect();
         }
     }

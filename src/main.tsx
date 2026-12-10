@@ -209,7 +209,7 @@ function App() {
       <div className="sidebar-bottom">
         <div className="device"><Mouse size={19} /><div><strong>{settings.mouse}</strong>
           <small>{fmt(settings.dpi)} DPI <b>·</b> {fmt(settings.pollingHz)} Hz</small></div></div>
-        <div className="local"><HardDrive size={13} /><span>Datos locales</span><small>v1.2.0</small></div>
+        <div className="local"><HardDrive size={13} /><span>Datos locales</span><small>v1.2.1</small></div>
       </div>
     </aside>
     <main className="workspace">
@@ -228,7 +228,7 @@ function App() {
             {mouse.initial && <Tag tone="estimate">Ajuste inicial</Tag>}
           </div>
           <div>
-            {mouse.phase !== 'blocked' && <small>ROB RUN en primer plano · Bloq Mayús pausa o reanuda</small>}
+            {mouse.phase !== 'blocked' && <small>Clic derecho + izquierdo · Solo hacia abajo · Bloq Mayús</small>}
             {mouse.phase !== 'blocked' && <button className="button secondary" disabled={busy}
               onClick={() => void perform(async () => api.toggleMouse())}>
               {mouse.phase === 'active' ? 'Pausar' : 'Reanudar'}

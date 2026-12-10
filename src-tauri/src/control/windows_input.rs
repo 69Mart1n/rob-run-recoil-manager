@@ -14,7 +14,7 @@ use windows_sys::Win32::{
     UI::{
         Input::KeyboardAndMouse::{
             GetAsyncKeyState, SendInput, INPUT, INPUT_0, INPUT_MOUSE, MOUSEEVENTF_MOVE, MOUSEINPUT,
-            VK_CAPITAL, VK_LBUTTON,
+            VK_CAPITAL, VK_LBUTTON, VK_RBUTTON,
         },
         WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId},
     },
@@ -29,6 +29,7 @@ impl Input {
     pub(super) fn sample(&mut self) -> Sample {
         Sample {
             left: key_down(VK_LBUTTON),
+            right: key_down(VK_RBUTTON),
             caps: key_down(VK_CAPITAL),
             focus: self.focus(),
         }
@@ -64,14 +65,17 @@ impl Input {
     }
 
     pub(super) fn move_mouse(&self, motion: Motion) -> bool {
-        if unsafe { GetForegroundWindow() } != motion.window as HWND || !key_down(VK_LBUTTON) {
+        if unsafe { GetForegroundWindow() } != motion.window as HWND
+            || !key_down(VK_LBUTTON)
+            || !key_down(VK_RBUTTON)
+        {
             return true;
         }
         let input = INPUT {
             r#type: INPUT_MOUSE,
             Anonymous: INPUT_0 {
                 mi: MOUSEINPUT {
-                    dx: motion.dx,
+                    dx: 0,
                     dy: motion.dy,
                     dwFlags: MOUSEEVENTF_MOVE,
                     ..Default::default()
