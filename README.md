@@ -4,7 +4,7 @@ Aplicación de escritorio en español para Windows 10 y 11 (x64), con tema oscur
 
 ## Instalación
 
-1. Cerrá la app si está abierta. Descargá y ejecutá **SixNine-NoReoil-1.2.4-x64-setup.exe**. [Descarga de la versión v1.2.4](https://github.com/69Mart1n/rob-run-recoil-manager/releases/tag/v1.2.4)
+1. Cerrá la app si está abierta. Descargá y ejecutá **SixNine-NoReoil-1.2.4-x64-setup.exe**. [Descargar instalador .exe](https://github.com/69Mart1n/rob-run-recoil-manager/releases/download/v1.2.4/SixNine-NoReoil-1.2.4-x64-setup.exe)
 2. Abrí **SixNine NoReoil** desde el menú Inicio.
 3. Seleccioná un arma en la barra lateral y **MK1**, **MK2** o **MK3** en la parte superior. Para el AK, el nombre del catálogo del juego es **KL-545**. Para el M4, es **RC 5.56**.
 4. Buscá **policía** en el catálogo para encontrar el **CB45 (UMP)**, el **AP Scalar** y el **RC 5.56**. La ficha de cada versión indica el rango de policía cuando figura en un kit publicado.
