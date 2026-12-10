@@ -92,23 +92,24 @@ fn agrega_cb45_a_una_base_anterior_sin_recrear_borrados() {
 }
 
 #[test]
-fn refuerza_solo_los_perfiles_base_anteriormente_en_una_cuenta() {
+fn migra_los_perfiles_base_anteriores_al_movimiento_continuo() {
     let db = Database::with_connection(Connection::open_in_memory().unwrap()).unwrap();
     let connection = db.0.into_inner().unwrap();
     connection
         .execute_batch(
             "UPDATE profiles SET data = json_remove(data, '$.initialCounts') WHERE id = 1;
-             UPDATE profiles SET data = json_set(data, '$.initialCounts', 1) WHERE id = 2;
+             UPDATE profiles SET data = json_set(data, '$.initialCounts', 8) WHERE id = 2;
              UPDATE profiles SET data = json_set(data, '$.initialCounts', 3) WHERE id = 3;
              UPDATE profiles SET data = json_set(data, '$.initialCounts', 1, '$.name', 'Personal') WHERE id = 4;
              UPDATE profiles SET data = json_set(data, '$.initialCounts', 1, '$.intensity', 50) WHERE id = 5;
              UPDATE profiles SET data = json_set(data, '$.initialCounts', 1, '$.calibration',
                  json('{\"kind\":\"manual\",\"deltas\":[[0,-12]]}'),
                  '$.calibratedWith', json((SELECT data FROM settings WHERE id = 1))) WHERE id = 6;
-             DELETE FROM profiles WHERE id = 7;",
+             DELETE FROM profiles WHERE id = 7;
+             UPDATE profiles SET data = json_remove(data, '$.continuous') WHERE id <= 6;",
         )
         .unwrap();
-    connection.pragma_update(None, "user_version", 2).unwrap();
+    connection.pragma_update(None, "user_version", 3).unwrap();
 
     let db = Database::with_connection(connection).unwrap();
     let snapshot = db.snapshot().unwrap();
@@ -118,8 +119,12 @@ fn refuerza_solo_los_perfiles_base_anteriormente_en_una_cuenta() {
             .iter()
             .map(|p| p.initial_counts)
             .collect::<Vec<_>>(),
-        vec![8, 8, 3, 1, 1, 1]
+        vec![2, 2, 3, 1, 1, 1]
     );
+    assert!(snapshot.profiles[0].continuous && snapshot.profiles[1].continuous);
+    assert!(snapshot.profiles[2..6]
+        .iter()
+        .all(|profile| !profile.continuous));
     assert!(snapshot.profiles[5].calibration.is_some());
     assert!(snapshot.profiles.iter().all(|p| p.id != 7));
 

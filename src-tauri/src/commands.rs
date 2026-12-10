@@ -69,8 +69,11 @@ fn activate_mouse(
 }
 
 #[tauri::command]
-fn preview_mouse(db: State<'_, Arc<Database>>, profile: Profile) -> Outcome<Vec<movement::Step>> {
-    Ok(movement::for_activation(&profile, &db.settings()?)?.steps)
+fn preview_mouse(
+    db: State<'_, Arc<Database>>,
+    profile: Profile,
+) -> Outcome<movement::ActivationPlan> {
+    movement::for_activation(&profile, &db.settings()?)
 }
 
 #[tauri::command]

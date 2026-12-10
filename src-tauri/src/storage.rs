@@ -30,7 +30,7 @@ impl Database {
         let version: i64 = tx
             .pragma_query_value(None, "user_version", |row| row.get(0))
             .map_err(db_error)?;
-        if !(0..=3).contains(&version) {
+        if !(0..=4).contains(&version) {
             return Err("La base local corresponde a otra versión de la aplicación.".into());
         }
         if version == 0 {
@@ -59,19 +59,20 @@ impl Database {
                 }
             }
         }
-        if (1..3).contains(&version) {
+        if (1..4).contains(&version) {
             tx.execute(
-                "UPDATE profiles SET data = json_set(data, '$.initialCounts', ?1)
+                "UPDATE profiles SET data = json_set(data, '$.initialCounts', ?1, '$.continuous', json('true'))
                  WHERE json_extract(data, '$.name') = 'Perfil base'
                    AND json_extract(data, '$.intensity') = 100
-                   AND COALESCE(json_extract(data, '$.initialCounts'), 1) = 1
+                   AND COALESCE(json_extract(data, '$.initialCounts'), 1) IN (1, 8)
+                   AND COALESCE(json_extract(data, '$.continuous'), 0) = 0
                    AND json_extract(data, '$.calibration') IS NULL",
                 [INITIAL_COUNTS],
             )
             .map_err(db_error)?;
         }
-        if version < 3 {
-            tx.pragma_update(None, "user_version", 3)
+        if version < 4 {
+            tx.pragma_update(None, "user_version", 4)
                 .map_err(db_error)?;
         }
         tx.commit().map_err(db_error)?;

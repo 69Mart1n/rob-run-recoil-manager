@@ -1,6 +1,6 @@
 use crate::{
     domain::{Outcome, Profile},
-    movement::{ActivationPlan, Step},
+    movement::{ActivationPlan, Continuous, Step},
 };
 use serde::Serialize;
 use std::{
@@ -100,7 +100,11 @@ struct Worker {
 
 impl Worker {
     fn start(profile: Profile, plan: ActivationPlan) -> Outcome<Self> {
-        let ActivationPlan { steps, initial } = plan;
+        let ActivationPlan {
+            steps,
+            continuous,
+            initial,
+        } = plan;
         let stop = Arc::new(AtomicBool::new(false));
         let toggle = Arc::new(AtomicBool::new(false));
         let phase = Arc::new(AtomicU8::new(Phase::Active as u8));
@@ -112,7 +116,7 @@ impl Worker {
             .spawn(move || {
                 let started = Instant::now();
                 let mut input = windows_input::Input::default();
-                let mut session = Session::new(input.sample());
+                let mut session = Session::new(input.sample(), continuous);
                 while !stop_signal.load(Ordering::Acquire) {
                     let sample = input.sample();
                     if toggle_signal.swap(false, Ordering::AcqRel) {
@@ -192,20 +196,23 @@ struct Press {
     window: usize,
     since: u64,
     step: usize,
+    next_ms: u64,
 }
 
 struct Session {
     previous: Sample,
     enabled: bool,
     press: Option<Press>,
+    continuous: Option<Continuous>,
 }
 
 impl Session {
-    fn new(initial: Sample) -> Self {
+    fn new(initial: Sample, continuous: Option<Continuous>) -> Self {
         Self {
             previous: initial,
             enabled: true,
             press: None,
+            continuous,
         }
     }
 
@@ -240,12 +247,25 @@ impl Session {
                 window,
                 since: now,
                 step: 0,
+                next_ms: now,
             });
         }
         let active = self.press.as_mut()?;
         if active.window != window {
             self.press = None;
             return None;
+        }
+        if let Some(continuous) = self.continuous {
+            if now < active.next_ms {
+                return None;
+            }
+            let period = u64::from(continuous.interval_ms);
+            // Mantener la cadencia sin acumular movimientos después de un retraso de Windows.
+            active.next_ms = now + period - (now - active.next_ms) % period;
+            return Some(Motion {
+                window,
+                dy: continuous.dy,
+            });
         }
         let step = steps.get(active.step)?;
         if now < active.since + u64::from(step.ms) {
@@ -265,12 +285,12 @@ impl Session {
         self.press
             .as_ref()
             .and_then(|active| {
-                let next = steps.get(active.step)?;
-                Some(
-                    (active.since + u64::from(next.ms))
-                        .saturating_sub(now)
-                        .clamp(1, 8),
-                )
+                let due = if self.continuous.is_some() {
+                    active.next_ms
+                } else {
+                    active.since + u64::from(steps.get(active.step)?.ms)
+                };
+                Some(due.saturating_sub(now).clamp(1, 8))
             })
             .unwrap_or(8)
     }

@@ -9,10 +9,9 @@ fn activa_todas_las_versiones_con_perfil_base() {
             let base = Profile::base(&item.id, &settings);
             let plan = for_activation(&base, &settings).unwrap();
             assert!(plan.initial);
-            assert!(plan.steps.iter().any(|step| step.dy > 0));
-            assert!(plan.steps.iter().all(
-                |step| step.dx == 0 && (0..=i32::from(base.initial_counts)).contains(&step.dy)
-            ));
+            let continuous = plan.continuous.unwrap();
+            assert_eq!((continuous.dy, continuous.interval_ms), (2, 10));
+            assert!(plan.steps.is_empty());
             assert!(base.calibration.is_none());
         }
     }
@@ -46,7 +45,7 @@ fn usa_el_ajuste_inicial_si_la_muestra_es_solo_horizontal() {
     profile.calibrated_with = Some(settings.clone());
     let plan = for_activation(&profile, &settings).unwrap();
     assert!(plan.initial);
-    assert!(plan.steps.iter().any(|step| step.dy > 0));
+    assert_eq!(plan.continuous.unwrap().dy, 2);
 }
 
 #[test]
@@ -69,6 +68,7 @@ fn conserva_la_calibracion_guardada_y_usa_ajuste_si_cambia_el_mouse() {
 fn el_ajuste_constante_no_crea_datos_de_retroceso() {
     let settings = Settings::default();
     let mut profile = Profile::base("pdw90:1", &settings);
+    profile.continuous = false;
     profile.initial_counts = 3;
     let plan = for_activation(&profile, &settings).unwrap();
     assert!(variant(&profile.variant).unwrap().pattern.is_none());
@@ -90,10 +90,12 @@ fn lee_perfiles_anteriores_y_rechaza_activacion_de_intensidad_cero() {
 }
 
 #[test]
-fn el_ajuste_base_aumenta_el_recorrido_vertical_en_ak_y_ump() {
+fn un_perfil_anterior_personalizado_conserva_su_patron() {
     let settings = Settings::default();
     for (id, before, after) in [("kl-545:2", 20, 164), ("cb45:3", 22, 175)] {
         let mut profile = Profile::base(id, &settings);
+        profile.continuous = false;
+        profile.initial_counts = 8;
         let current = for_activation(&profile, &settings).unwrap();
         assert_eq!(current.steps.iter().map(|step| step.dy).sum::<i32>(), after);
         profile.initial_counts = 1;
@@ -107,4 +109,15 @@ fn el_ajuste_base_aumenta_el_recorrido_vertical_en_ak_y_ump() {
             previous.steps.last().unwrap().ms
         );
     }
+}
+
+#[test]
+fn el_movimiento_continuo_respeta_fuerza_e_intervalo_del_usuario() {
+    let mut profile = Profile::base("kl-545:2", &Settings::default());
+    profile.initial_counts = 50;
+    profile.interval_ms = 17;
+    profile.intensity = 150;
+    let plan = for_activation(&profile, &Settings::default()).unwrap();
+    let continuous = plan.continuous.unwrap();
+    assert_eq!((continuous.dy, continuous.interval_ms), (75, 17));
 }

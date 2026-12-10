@@ -19,6 +19,7 @@ export interface Profile {
   intensity: number
   intervalMs: number
   initialCounts: number
+  continuous: boolean
   calibration: Calibration | null
   calibratedWith: Settings | null
 }
@@ -54,7 +55,11 @@ export interface MouseStatus {
   phase: 'active' | 'paused' | 'blocked'
   initial: boolean
 }
-export interface MouseStep { ms: number; dx: number; dy: number }
+export interface MousePlan {
+  steps: { ms: number; dx: number; dy: number }[]
+  continuous: { intervalMs: number; dy: number } | null
+  initial: boolean
+}
 
 export const catalog = data as Weapon[]
 export const defaultOptions: Options = { trigger: 'capsLock', requireAds: false }
@@ -65,7 +70,7 @@ export const api = {
   removeProfile: (id: number) => invoke<void>('remove_profile', { id }),
   saveSettings: (settings: Settings) => invoke<Settings>('save_settings', { settings }),
   activateMouse: (profile: Profile) => invoke<{ status: MouseStatus; profile: Profile }>('activate_mouse', { profile }),
-  previewMouse: (profile: Profile) => invoke<MouseStep[]>('preview_mouse', { profile }),
+  previewMouse: (profile: Profile) => invoke<MousePlan>('preview_mouse', { profile }),
   mouseStatus: () => invoke<MouseStatus | null>('mouse_status'),
   toggleMouse: () => invoke<void>('toggle_mouse'),
   stopMouse: () => invoke<void>('stop_mouse'),
@@ -81,7 +86,7 @@ export const markLabel = (variant: Variant) => 'MK' + variant.mark
 
 export function newProfile(variant: Variant, settings: Settings): Profile {
   return { id: 0, name: 'Nuevo perfil', variant: variant.id, intensity: 100,
-    intervalMs: settings.intervalMs, initialCounts: 8, calibration: null, calibratedWith: null }
+    intervalMs: settings.intervalMs, initialCounts: 2, continuous: true, calibration: null, calibratedWith: null }
 }
 
 export function matchesDevice(settings: Settings, saved: Settings | null) {

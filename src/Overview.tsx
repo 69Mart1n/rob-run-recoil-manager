@@ -69,11 +69,16 @@ export function Overview({ weapon, variant, settings, profile, profiles, busy, c
           <NumberField label="Intervalo de movimiento" value={profile.intervalMs} min={1} max={250} unit="ms"
             change={intervalMs => change({ ...profile, intervalMs })} />
           {willUseInitial && <>
-            <NumberField label="Movimiento vertical inicial" value={profile.initialCounts} min={1} max={32} unit="cuentas"
+            <NumberField label="Movimiento vertical inicial" value={profile.initialCounts} min={1}
+              max={profile.continuous ? 50 : 32} unit="cuentas"
               change={initialCounts => change({ ...profile, initialCounts })} />
-            <p className="field-help">{variant.pattern
-              ? 'Cuentas por intervalo entre disparos en el tramo más fuerte, al 100 %.'
-              : 'Cuentas fijas por intervalo entre disparos, al 100 %.'}</p>
+            {profile.continuous
+              ? <p className="field-help">Cuentas cada {profile.intervalMs || '—'} ms, al 100 %, mientras mantenés ambos clics.</p>
+              : <>
+                <p className="field-help">Cuentas por intervalo entre disparos, al 100 %.</p>
+                <button type="button" className="button secondary"
+                  onClick={() => change({ ...profile, continuous: true, initialCounts: 2 })}>Usar movimiento continuo</button>
+              </>}
           </>}
           <div className="calibration-summary">
             <Tag tone={profile.calibration && !stale ? 'good' : 'pending'}>

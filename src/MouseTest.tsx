@@ -1,18 +1,19 @@
 import { useEffect, useState } from 'react'
 import { Crosshair } from 'lucide-react'
-import { type MouseStep } from './model'
+import { type MousePlan } from './model'
 import { Modal } from './ui'
 
 const LEFT = 1
 const RIGHT = 2
 
-export function MouseTest({ steps, label, close }: { steps: MouseStep[]; label: string; close: () => void }) {
+export function MouseTest({ plan, label, close }: { plan: MousePlan; label: string; close: () => void }) {
+  const { steps, continuous } = plan
   const [buttons, setButtons] = useState(0)
   const [distance, setDistance] = useState(0)
   const [finished, setFinished] = useState(false)
   const both = (buttons & (LEFT | RIGHT)) === (LEFT | RIGHT)
   const total = steps.reduce((sum, step) => sum + step.dy, 0)
-  const scale = Math.min(3, 116 / total)
+  const scale = continuous ? 1 : Math.min(3, 116 / total)
 
   useEffect(() => {
     const release = () => setButtons(0)
@@ -30,6 +31,12 @@ export function MouseTest({ steps, label, close }: { steps: MouseStep[]; label: 
     let offset = 0
     let frame = window.requestAnimationFrame(advance)
     function advance(now: number) {
+      if (continuous) {
+        const periods = Math.floor((now - start) / continuous.intervalMs)
+        setDistance((periods + 1) * continuous.dy)
+        frame = window.requestAnimationFrame(advance)
+        return
+      }
       while (index < steps.length && steps[index]!.ms <= now - start) {
         offset += steps[index]!.dy
         index++
@@ -39,7 +46,7 @@ export function MouseTest({ steps, label, close }: { steps: MouseStep[]; label: 
       else setFinished(true)
     }
     return () => window.cancelAnimationFrame(frame)
-  }, [both, steps])
+  }, [both, steps, continuous])
 
   return <Modal title="Prueba de clics" close={close}>
     <p><strong>{label}</strong><br />Mantené los dos clics sobre el recuadro para bajar la mira de prueba.</p>
@@ -50,11 +57,12 @@ export function MouseTest({ steps, label, close }: { steps: MouseStep[]; label: 
       onContextMenu={event => event.preventDefault()}>
       <Crosshair className="mouse-test-origin" size={26} aria-hidden="true" />
       <Crosshair className="mouse-test-reticle" size={26} aria-hidden="true"
-        style={{ transform: `translate(-50%, ${distance * scale}px)` }} />
+        style={{ transform: `translate(-50%, ${Math.min(116, distance * scale)}px)` }} />
     </div>
     <div className="mouse-test-readout">
       <span aria-live="polite">Izquierdo {buttons & LEFT ? 'presionado' : 'suelto'} · Derecho {buttons & RIGHT ? 'presionado' : 'suelto'}</span>
       <output aria-live="off">{distance} cuentas hacia abajo</output>
+      {continuous && <span>{continuous.dy} cuentas cada {continuous.intervalMs} ms · Movimiento continuo</span>}
       <span role="status">{both ? finished ? 'Patrón completado' : 'En movimiento' : distance ? 'Detenido' : 'Esperando ambos clics'}</span>
     </div>
     <div className="dialog-actions"><button autoFocus className="button secondary" onClick={close}>Cerrar</button></div>

@@ -8,8 +8,17 @@ pub struct Step {
     pub dy: i32,
 }
 
+#[derive(Clone, Copy, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Continuous {
+    pub interval_ms: u16,
+    pub dy: i32,
+}
+
+#[derive(Serialize)]
 pub struct ActivationPlan {
     pub steps: Vec<Step>,
+    pub continuous: Option<Continuous>,
     pub initial: bool,
 }
 
@@ -30,9 +39,27 @@ pub fn for_activation(profile: &Profile, settings: &Settings) -> Outcome<Activat
         if steps.iter().any(|step| step.dy > 0) {
             return Ok(ActivationPlan {
                 steps,
+                continuous: None,
                 initial: false,
             });
         }
+    }
+    if profile.continuous {
+        let dy = (f64::from(profile.initial_counts) * f64::from(profile.intensity) / 100.0).round()
+            as i32;
+        if dy > 0 {
+            return Ok(ActivationPlan {
+                steps: Vec::new(),
+                continuous: Some(Continuous {
+                    dy,
+                    interval_ms: profile.interval_ms,
+                }),
+                initial: true,
+            });
+        }
+        return Err(
+            "El perfil no genera movimiento. Subí la intensidad o el movimiento inicial.".into(),
+        );
     }
     let deltas = initial_deltas(item, f64::from(profile.initial_counts));
     let steps = compile_deltas(profile, item, &deltas)?;
@@ -43,6 +70,7 @@ pub fn for_activation(profile: &Profile, settings: &Settings) -> Outcome<Activat
     }
     Ok(ActivationPlan {
         steps,
+        continuous: None,
         initial: true,
     })
 }

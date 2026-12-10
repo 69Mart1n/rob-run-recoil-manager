@@ -3,7 +3,7 @@ use std::sync::LazyLock;
 
 pub type Outcome<T> = Result<T, String>;
 pub type Point = [f64; 2];
-pub const INITIAL_COUNTS: u16 = 8;
+pub const INITIAL_COUNTS: u16 = 2;
 
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -115,6 +115,8 @@ pub struct Profile {
     pub interval_ms: u16,
     #[serde(default = "legacy_initial_counts")]
     pub initial_counts: u16,
+    #[serde(default)]
+    pub continuous: bool,
     pub calibration: Option<Calibration>,
     pub calibrated_with: Option<Settings>,
 }
@@ -128,6 +130,7 @@ impl Profile {
             intensity: 100,
             interval_ms: settings.interval_ms,
             initial_counts: INITIAL_COUNTS,
+            continuous: true,
             calibration: None,
             calibrated_with: None,
         }
@@ -144,8 +147,11 @@ impl Profile {
         if self.intensity > 200 {
             return Err("La intensidad debe estar entre 0 y 200 %.".into());
         }
-        if !(1..=32).contains(&self.initial_counts) {
-            return Err("El movimiento inicial debe estar entre 1 y 32 cuentas.".into());
+        let max_counts = if self.continuous { 50 } else { 32 };
+        if !(1..=max_counts).contains(&self.initial_counts) {
+            return Err(format!(
+                "El movimiento inicial debe estar entre 1 y {max_counts} cuentas."
+            ));
         }
         check_interval(self.interval_ms)?;
         match (&self.calibration, &self.calibrated_with) {
