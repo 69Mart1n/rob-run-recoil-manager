@@ -1,0 +1,92 @@
+use super::*;
+use crate::domain::Calibration;
+
+#[test]
+fn conserva_cambios_al_reabrir_y_no_repone_borrados() {
+    let nonce = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let path = std::env::temp_dir().join(format!(
+        "robrun-test-{}-{nonce}.sqlite3",
+        std::process::id()
+    ));
+    let db = Database::open(&path).unwrap();
+    let mut initial = db.snapshot().unwrap();
+    assert_eq!(initial.profiles.len(), 21);
+    assert_eq!(initial.settings.dpi, 800);
+    let mut profile = initial.profiles.remove(0);
+    let deleted_id = profile.id;
+    db.delete(profile.id).unwrap();
+    profile.id = 0;
+    profile.name = "Mi calibración".into();
+    profile.calibration = Some(Calibration::Manual {
+        deltas: vec![[0.0, -15.0]],
+    });
+    profile.calibrated_with = Some(initial.settings.clone());
+    let saved = db.save(profile).unwrap();
+    drop(db);
+    let reopened = Database::open(&path).unwrap();
+    let snapshot = reopened.snapshot().unwrap();
+    assert_eq!(snapshot.profiles.len(), 21);
+    assert!(snapshot.profiles.contains(&saved));
+    assert!(snapshot.profiles.iter().all(|item| item.id != deleted_id));
+    drop(reopened);
+    std::fs::remove_file(path).unwrap();
+}
+
+#[test]
+fn importar_es_aditivo_y_respeta_version_y_calibracion() {
+    let db = Database::with_connection(Connection::open_in_memory().unwrap()).unwrap();
+    let mut profile = Profile::base("rc-5-56:3", &Settings::default());
+    profile.id = 1;
+    let imported = db
+        .import(Transfer {
+            version: 1,
+            profile: profile.clone(),
+        })
+        .unwrap();
+    assert_ne!(profile.id, imported.id);
+    assert_eq!(profile.variant, imported.variant);
+    profile.variant = "inexistente:3".into();
+    assert!(db
+        .import(Transfer {
+            version: 1,
+            profile: profile.clone()
+        })
+        .is_err());
+    assert!(db
+        .import(Transfer {
+            version: 2,
+            profile
+        })
+        .is_err());
+    assert_eq!(db.snapshot().unwrap().profiles.len(), 22);
+}
+
+#[test]
+fn agrega_cb45_a_una_base_anterior_sin_recrear_borrados() {
+    let db = Database::with_connection(Connection::open_in_memory().unwrap()).unwrap();
+    let connection = db.0.into_inner().unwrap();
+    connection
+        .execute(
+            "DELETE FROM profiles WHERE json_extract(data, '$.variant') LIKE 'cb45:%' OR id = 1",
+            [],
+        )
+        .unwrap();
+    connection.pragma_update(None, "user_version", 1).unwrap();
+    let migrated = Database::with_connection(connection)
+        .unwrap()
+        .snapshot()
+        .unwrap();
+    assert_eq!(migrated.profiles.len(), 20);
+    assert_eq!(
+        migrated
+            .profiles
+            .iter()
+            .filter(|p| p.variant.starts_with("cb45:"))
+            .count(),
+        3
+    );
+    assert!(migrated.profiles.iter().all(|p| p.id != 1));
+}

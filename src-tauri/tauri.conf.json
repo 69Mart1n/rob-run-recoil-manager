@@ -1,0 +1,37 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "ROB RUN Recoil Manager",
+  "version": "1.1.0",
+  "identifier": "com.robrun.recoilmanager",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "beforeBuildCommand": "npm run build",
+    "devUrl": "http://localhost:1420",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [{
+      "label": "main",
+      "title": "ROB RUN Recoil Manager",
+      "width": 1280,
+      "height": 880,
+      "minWidth": 840,
+      "minHeight": 610,
+      "theme": "Dark",
+      "backgroundColor": "#191919"
+    }],
+    "security": {
+      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; img-src 'self'; style-src 'self' 'unsafe-inline'",
+      "capabilities": []
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": ["icons/icon.ico"],
+    "windows": {
+      "webviewInstallMode": { "type": "offlineInstaller", "silent": true },
+      "nsis": { "languages": ["Spanish"], "installMode": "currentUser", "compression": "zlib" }
+    }
+  }
+}

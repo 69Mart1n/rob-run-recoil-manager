@@ -1,0 +1,275 @@
+use crate::{
+    domain::{Outcome, Profile},
+    movement::Step,
+};
+use serde::Serialize;
+use std::{
+    sync::{
+        atomic::{AtomicBool, AtomicU8, Ordering},
+        Arc, Mutex, MutexGuard,
+    },
+    thread::{self, JoinHandle},
+    time::{Duration, Instant},
+};
+
+mod windows_input;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+enum Phase {
+    Active = 0,
+    Paused = 1,
+    Blocked = 2,
+}
+
+impl Phase {
+    fn from_atomic(value: &AtomicU8) -> Self {
+        match value.load(Ordering::Acquire) {
+            0 => Self::Active,
+            1 => Self::Paused,
+            _ => Self::Blocked,
+        }
+    }
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Status {
+    profile_id: i64,
+    variant: String,
+    profile_name: String,
+    phase: Phase,
+}
+
+#[derive(Default)]
+pub struct Control(Mutex<Option<Worker>>);
+
+impl Control {
+    fn slot(&self) -> Outcome<MutexGuard<'_, Option<Worker>>> {
+        self.0
+            .lock()
+            .map_err(|_| "El control del mouse no está disponible.".into())
+    }
+
+    pub fn status(&self) -> Outcome<Option<Status>> {
+        Ok(self.slot()?.as_ref().map(Worker::status))
+    }
+
+    pub fn toggle_in_manager(&self) -> Outcome<()> {
+        if let Some(worker) = self.slot()?.as_ref() {
+            worker.toggle.fetch_xor(true, Ordering::AcqRel);
+            worker.thread.thread().unpark();
+        }
+        Ok(())
+    }
+
+    pub fn activate(&self, profile: Profile, steps: Vec<Step>) -> Outcome<Status> {
+        if !steps.iter().any(|step| step.dx != 0 || step.dy != 0) {
+            return Err(
+                "El perfil no genera movimiento. Revisá la intensidad y la calibración.".into(),
+            );
+        }
+        let mut slot = self.slot()?;
+        if let Some(worker) = slot.take() {
+            worker.stop();
+        }
+        let running = Worker::start(profile, steps)?;
+        let status = running.status();
+        *slot = Some(running);
+        Ok(status)
+    }
+
+    pub fn stop(&self, only_profile: Option<i64>) -> Outcome<()> {
+        let mut slot = self.slot()?;
+        if slot
+            .as_ref()
+            .is_some_and(|worker| only_profile.is_none_or(|id| id == worker.profile.id))
+        {
+            if let Some(worker) = slot.take() {
+                worker.stop();
+            }
+        }
+        Ok(())
+    }
+}
+
+struct Worker {
+    profile: Profile,
+    stop: Arc<AtomicBool>,
+    toggle: Arc<AtomicBool>,
+    phase: Arc<AtomicU8>,
+    thread: JoinHandle<()>,
+}
+
+impl Worker {
+    fn start(profile: Profile, steps: Vec<Step>) -> Outcome<Self> {
+        let stop = Arc::new(AtomicBool::new(false));
+        let toggle = Arc::new(AtomicBool::new(false));
+        let phase = Arc::new(AtomicU8::new(Phase::Active as u8));
+        let stop_signal = Arc::clone(&stop);
+        let toggle_signal = Arc::clone(&toggle);
+        let phase_signal = Arc::clone(&phase);
+        let thread = thread::Builder::new()
+            .name("control-del-mouse".into())
+            .spawn(move || {
+                let started = Instant::now();
+                let mut input = windows_input::Input::default();
+                let mut session = Session::new(input.sample());
+                while !stop_signal.load(Ordering::Acquire) {
+                    let sample = input.sample();
+                    if toggle_signal.swap(false, Ordering::AcqRel) {
+                        session.toggle();
+                    }
+                    let now = started.elapsed().as_millis() as u64;
+                    let motion = session.tick(sample, now, &steps);
+                    phase_signal.store(session.phase() as u8, Ordering::Release);
+                    if let Some(motion) = motion {
+                        if stop_signal.load(Ordering::Acquire) {
+                            break;
+                        }
+                        if !input.move_mouse(motion) {
+                            phase_signal.store(Phase::Blocked as u8, Ordering::Release);
+                            break;
+                        }
+                    }
+                    thread::park_timeout(Duration::from_millis(session.sleep_ms(now, &steps)));
+                }
+            })
+            .map_err(|err| format!("No se pudo iniciar el control del mouse. {err}"))?;
+        Ok(Self {
+            profile,
+            stop,
+            toggle,
+            phase,
+            thread,
+        })
+    }
+
+    fn status(&self) -> Status {
+        Status {
+            profile_id: self.profile.id,
+            variant: self.profile.variant.clone(),
+            profile_name: self.profile.name.clone(),
+            phase: Phase::from_atomic(&self.phase),
+        }
+    }
+
+    fn stop(self) {
+        self.stop.store(true, Ordering::Release);
+        self.thread.thread().unpark();
+        let _ = self.thread.join();
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Focus {
+    Game(usize),
+    Manager,
+    Other,
+}
+
+#[derive(Clone, Copy)]
+struct Sample {
+    left: bool,
+    caps: bool,
+    focus: Focus,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+struct Motion {
+    window: usize,
+    dx: i32,
+    dy: i32,
+}
+
+struct Press {
+    window: usize,
+    since: u64,
+    step: usize,
+}
+
+struct Session {
+    previous: Sample,
+    enabled: bool,
+    press: Option<Press>,
+}
+
+impl Session {
+    fn new(initial: Sample) -> Self {
+        Self {
+            previous: initial,
+            enabled: true,
+            press: None,
+        }
+    }
+
+    fn phase(&self) -> Phase {
+        if self.enabled {
+            Phase::Active
+        } else {
+            Phase::Paused
+        }
+    }
+
+    fn toggle(&mut self) {
+        self.enabled = !self.enabled;
+        self.press = None;
+    }
+
+    fn tick(&mut self, sample: Sample, now: u64, steps: &[Step]) -> Option<Motion> {
+        let previous = std::mem::replace(&mut self.previous, sample);
+        if sample.caps && !previous.caps && matches!(sample.focus, Focus::Game(_)) {
+            self.toggle();
+        }
+        let Focus::Game(window) = sample.focus else {
+            self.press = None;
+            return None;
+        };
+        if !sample.left || !self.enabled {
+            self.press = None;
+            return None;
+        }
+        if !previous.left {
+            self.press = Some(Press {
+                window,
+                since: now,
+                step: 0,
+            });
+        }
+        let active = self.press.as_mut()?;
+        if active.window != window {
+            self.press = None;
+            return None;
+        }
+        let step = steps.get(active.step)?;
+        if now < active.since + u64::from(step.ms) {
+            return None;
+        }
+        active.step += 1;
+        if step.dx == 0 && step.dy == 0 {
+            return None;
+        }
+        Some(Motion {
+            window,
+            dx: step.dx,
+            dy: step.dy,
+        })
+    }
+
+    fn sleep_ms(&self, now: u64, steps: &[Step]) -> u64 {
+        self.press
+            .as_ref()
+            .and_then(|active| {
+                let next = steps.get(active.step)?;
+                Some(
+                    (active.since + u64::from(next.ms))
+                        .saturating_sub(now)
+                        .clamp(1, 8),
+                )
+            })
+            .unwrap_or(8)
+    }
+}
+
+#[cfg(test)]
+mod tests;
