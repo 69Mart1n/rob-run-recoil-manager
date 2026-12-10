@@ -2631,20 +2631,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "rob-run-recoil-manager"
-version = "1.1.1"
-dependencies = [
- "mlua",
- "rusqlite",
- "serde",
- "serde_json",
- "tauri",
- "tauri-build",
- "tauri-plugin-dialog",
- "windows-sys 0.61.2",
-]
-
-[[package]]
 name = "rusqlite"
 version = "0.37.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2951,6 +2937,20 @@ name = "siphasher"
 version = "1.0.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "54b968a05db2b6e4775083dace666558c5ebb5fce602385006c48dfe8d68454e"
+
+[[package]]
+name = "sixnine-noreoil"
+version = "1.2.0"
+dependencies = [
+ "mlua",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-dialog",
+ "windows-sys 0.61.2",
+]
 
 [[package]]
 name = "slab"

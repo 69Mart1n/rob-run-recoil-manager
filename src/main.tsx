@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Activity, AlertCircle, ArrowUpToLine, Boxes, Braces, CheckCircle2, ChevronRight, Crosshair, HardDrive, Mouse, Plus, Power, Search, Settings2, X } from 'lucide-react'
+import { Activity, AlertCircle, ArrowUpToLine, Boxes, Braces, CheckCircle2, ChevronRight, HardDrive, Mouse, Plus, Power, Search, Settings2, X } from 'lucide-react'
 import { api, catalog, errorText, fmt, markLabel, newProfile, type MouseStatus, type Profile, type Settings, type Variant, type Weapon } from './model'
 import { Overview } from './Overview'
 import { Simulator } from './Simulator'
@@ -68,8 +68,8 @@ function App() {
     return () => window.clearTimeout(timer)
   }, [notice])
 
-  if (!settings) return <main className="startup"><Crosshair size={34} />
-    <h1>ROB RUN Recoil Manager</h1>
+  if (!settings) return <main className="startup"><span className="brand-icon" aria-hidden="true">69</span>
+    <h1>SixNine NoReoil</h1>
     {startupError ? <><p role="alert">{startupError}</p><button className="button primary" onClick={() => location.reload()}>Reintentar</button></>
       : <p role="status">Abriendo la biblioteca local…</p>}
   </main>
@@ -192,8 +192,8 @@ function App() {
 
   return <div className="app-shell">
     <aside className="sidebar">
-      <div className="brand"><span className="brand-icon"><Crosshair size={27} strokeWidth={1.7} /></span>
-        <div><strong>ROB RUN</strong><span>Recoil Manager</span></div></div>
+      <div className="brand"><span className="brand-icon" aria-hidden="true">69</span>
+        <div><strong>SixNine</strong><span>NoReoil</span></div></div>
       <div className="catalog-head"><h2>Armas</h2><small>{catalog.length}</small></div>
       <label className="search"><Search size={15} /><input aria-label="Buscar arma" placeholder="Buscar arma" value={query}
         onChange={event => setQuery(event.currentTarget.value)} /></label>
@@ -209,7 +209,7 @@ function App() {
       <div className="sidebar-bottom">
         <div className="device"><Mouse size={19} /><div><strong>{settings.mouse}</strong>
           <small>{fmt(settings.dpi)} DPI <b>·</b> {fmt(settings.pollingHz)} Hz</small></div></div>
-        <div className="local"><HardDrive size={13} /><span>Datos locales</span><small>v1.1.1</small></div>
+        <div className="local"><HardDrive size={13} /><span>Datos locales</span><small>v1.2.0</small></div>
       </div>
     </aside>
     <main className="workspace">

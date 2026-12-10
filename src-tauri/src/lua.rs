@@ -85,11 +85,17 @@ pub fn generate(profile: &Profile, settings: &Settings, options: &Options) -> Ou
     };
 
     let mut script = format!(
-        "-- ROB RUN Recoil Manager | {} | {}\n-- {} DPI | {} Hz | sensibilidad {} | ADS {} | {} %\n\
+        "-- SixNine NoReoil | {} | {}\n-- {} DPI | {} Hz | sensibilidad {} | ADS {} | {} %\n\
          local toggle_button = {button}\nlocal lock_key = {key}\nlocal require_ads = {}\n\
          local steps = {{\n",
-        profile.variant, profile.name, settings.dpi, settings.polling_hz,
-        settings.sensitivity, settings.ads, profile.intensity, options.require_ads
+        profile.variant,
+        profile.name,
+        settings.dpi,
+        settings.polling_hz,
+        settings.sensitivity,
+        settings.ads,
+        profile.intensity,
+        options.require_ads
     );
     for step in steps {
         writeln!(script, "    {{{}, {}, {}}},", step.ms, step.dx, step.dy)

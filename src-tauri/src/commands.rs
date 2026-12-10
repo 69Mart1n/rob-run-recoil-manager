@@ -244,5 +244,5 @@ pub fn run() {
             export_lua
         ])
         .run(tauri::generate_context!())
-        .expect("No se pudo iniciar ROB RUN Recoil Manager");
+        .expect("No se pudo iniciar SixNine NoReoil");
 }

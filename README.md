@@ -1,11 +1,11 @@
-# ROB RUN Recoil Manager
+# SixNine NoReoil
 
 Aplicación de escritorio en español para Windows 10 y 11 (x64), con tema oscuro neutro. Guarda perfiles de retroceso localmente, muestra patrones por versión y permite activar el perfil desde la propia aplicación. También ofrece exportación Lua 5.4 para Logitech G HUB.
 
 ## Instalación
 
-1. Cerrá la app si está abierta. Descargá y ejecutá **ROB-RUN-Recoil-Manager-1.1.1-x64-setup.exe**. [Descarga de la versión v1.1.1](https://github.com/69Mart1n/rob-run-recoil-manager/releases/tag/v1.1.1)
-2. Abrí **ROB RUN Recoil Manager** desde el menú Inicio.
+1. Cerrá la app si está abierta. Descargá y ejecutá **SixNine-NoReoil-1.2.0-x64-setup.exe**. [Descarga de la versión v1.2.0](https://github.com/69Mart1n/rob-run-recoil-manager/releases/tag/v1.2.0)
+2. Abrí **SixNine NoReoil** desde el menú Inicio.
 3. Seleccioná un arma en la barra lateral y **MK1**, **MK2** o **MK3** en la parte superior. Para el AK, el nombre del catálogo del juego es **KL-545**. Para el M4, es **RC 5.56**.
 4. Buscá **policía** en el catálogo para encontrar el **CB45 (UMP)**, el **AP Scalar** y el **RC 5.56**. La ficha de cada versión indica el rango de policía cuando figura en un kit publicado.
 
