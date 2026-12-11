@@ -27,7 +27,16 @@ pub struct Variant {
     pub shot_ms: f64,
     pub accuracy: Option<Accuracy>,
     pub pattern: Option<Vec<Point>>,
-    pub initial_counts: u16,
+    pub initial_counts: Option<u16>,
+    pub automatic: bool,
+    pub availability: Availability,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Availability {
+    ListedLive,
+    Unconfirmed,
 }
 
 #[derive(Clone, Deserialize, Serialize)]
@@ -115,7 +124,7 @@ pub struct Profile {
     pub intensity: u16,
     pub interval_ms: u16,
     #[serde(default = "legacy_initial_counts")]
-    pub initial_counts: u16,
+    pub initial_counts: Option<u16>,
     #[serde(default)]
     pub continuous: bool,
     pub calibration: Option<Calibration>,
@@ -130,7 +139,9 @@ impl Profile {
             variant: variant_id.into(),
             intensity: 100,
             interval_ms: settings.interval_ms,
-            initial_counts: variant(variant_id).map_or(INITIAL_COUNTS, |item| item.initial_counts),
+            initial_counts: variant(variant_id)
+                .ok()
+                .and_then(|item| item.initial_counts),
             continuous: true,
             calibration: None,
             calibrated_with: None,
@@ -149,7 +160,10 @@ impl Profile {
             return Err("La intensidad debe estar entre 0 y 200 %.".into());
         }
         let max_counts = if self.continuous { 50 } else { 32 };
-        if !(1..=max_counts).contains(&self.initial_counts) {
+        if self
+            .initial_counts
+            .is_some_and(|counts| !(1..=max_counts).contains(&counts))
+        {
             return Err(format!(
                 "El movimiento inicial debe estar entre 1 y {max_counts} cuentas."
             ));
@@ -181,8 +195,8 @@ impl Profile {
     }
 }
 
-fn legacy_initial_counts() -> u16 {
-    1
+fn legacy_initial_counts() -> Option<u16> {
+    Some(1)
 }
 
 impl Calibration {
@@ -229,20 +243,27 @@ mod tests {
 
     #[test]
     fn catalogo_cubre_todas_las_versiones() {
-        assert_eq!(WEAPONS.len(), 9);
+        assert_eq!(WEAPONS.len(), 17);
         let mut ids = std::collections::HashSet::new();
+        let mut unconfirmed = 0;
         for weapon in WEAPONS.iter() {
-            assert_eq!(weapon.variants.len(), 3);
-            for (index, item) in weapon.variants.iter().enumerate() {
-                assert_eq!(item.mark as usize, index + 1);
+            assert!(!weapon.variants.is_empty());
+            for item in &weapon.variants {
+                assert!((1..=3).contains(&item.mark));
+                assert_eq!(item.id, format!("{}:{}", weapon.id, item.mark));
                 assert!(ids.insert(&item.id));
                 assert!(item.rpm > 0 && item.shot_ms > 0.0);
-                assert!((1..=50).contains(&item.initial_counts));
+                assert!(item
+                    .initial_counts
+                    .is_none_or(|counts| (1..=50).contains(&counts)));
+                unconfirmed += usize::from(item.availability == Availability::Unconfirmed);
                 if let Some(pattern) = &item.pattern {
                     assert_eq!(pattern.len(), item.magazine - 1);
                     assert!(pattern.iter().flatten().all(|v| v.is_finite()));
                 }
             }
         }
+        assert_eq!(ids.len(), 46);
+        assert_eq!(unconfirmed, 4);
     }
 }

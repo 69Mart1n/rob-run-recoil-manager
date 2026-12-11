@@ -68,17 +68,19 @@ export function Overview({ weapon, variant, settings, profile, profiles, busy, c
             change={intensity => change({ ...profile, intensity })} />
           <NumberField label="Intervalo de movimiento" value={profile.intervalMs} min={1} max={250} unit="ms"
             change={intervalMs => change({ ...profile, intervalMs })} />
-          {willUseInitial && <>
-            <NumberField label="Movimiento vertical inicial" value={profile.initialCounts} min={1}
-              max={profile.continuous ? 50 : 32} unit="cuentas"
-              change={initialCounts => change({ ...profile, initialCounts })} />
+          {variant.availability === 'unconfirmed' && <Tag tone="pending">Disponibilidad sin confirmar</Tag>}
+          {!variant.automatic && <p className="field-help">Semiautomática · Simulación y registro de calibración</p>}
+          {variant.automatic && willUseInitial && <>
+            <NumberField label="Movimiento vertical inicial" value={profile.initialCounts ?? NaN} min={1}
+              max={profile.continuous ? 50 : 32} unit="cuentas" required={false}
+              change={value => change({ ...profile, initialCounts: Number.isFinite(value) ? value : null })} />
             {profile.continuous
               ? <p className="field-help">Cuentas cada {profile.intervalMs || '—'} ms, al 100 %, mientras mantenés ambos clics.</p>
               : <p className="field-help">Cuentas por intervalo entre disparos, al 100 %.</p>}
-            <p className="field-help">
+            {variant.initialCounts === null ? <p className="field-help">Valor pendiente. Ingresá tus cuentas de prueba o guardá una calibración.</p> : <p className="field-help">
               {weapon.id === 'kl-545' ? 'Referencia del usuario' : variant.pattern ? 'Ajuste inicial estimado' : 'Prueba manual · patrón pendiente'} · {variant.initialCounts} cuentas cada 10 ms
-            </p>
-            {(!profile.continuous || profile.intervalMs !== 10 || profile.initialCounts !== variant.initialCounts || profile.intensity !== 100) && (
+            </p>}
+            {variant.initialCounts !== null && (!profile.continuous || profile.intervalMs !== 10 || profile.initialCounts !== variant.initialCounts || profile.intensity !== 100) && (
               <button type="button" className="button secondary"
                 onClick={() => change({ ...profile, continuous: true, initialCounts: variant.initialCounts, intervalMs: 10, intensity: 100 })}>
                 Usar ajuste inicial de {markLabel(variant)}
@@ -87,7 +89,7 @@ export function Overview({ weapon, variant, settings, profile, profiles, busy, c
           </>}
           <div className="calibration-summary">
             <Tag tone={profile.calibration && !stale ? 'good' : 'pending'}>
-              {willUseInitial ? 'Ajuste inicial disponible' : 'Calibración guardada'}
+              {!willUseInitial ? 'Calibración guardada' : variant.automatic && profile.initialCounts !== null ? 'Ajuste inicial disponible' : 'Pendiente de calibración'}
             </Tag>
             <button type="button" className="button subtle" onClick={simulate}>Calibrar <ArrowUpRight size={14} /></button>
           </div>

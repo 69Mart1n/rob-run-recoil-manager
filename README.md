@@ -6,8 +6,10 @@ Aplicación de escritorio en español para Windows 10 y 11 (x64), con tema oscur
 
 1. Cerrá la app si está abierta. Descargá y ejecutá el instalador para Windows x64. [Descargar última versión (.exe)](https://github.com/69Mart1n/rob-run-recoil-manager/releases/latest/download/SixNine-NoReoil-setup.exe)
 2. Abrí **SixNine NoReoil** desde el menú Inicio. El número de versión aparece abajo a la izquierda.
-3. Seleccioná un arma en la barra lateral y **MK1**, **MK2** o **MK3** en la parte superior. Para el AK, el nombre del catálogo del juego es **KL-545**. Para el M4, es **RC 5.56**.
-4. Buscá **policía** en el catálogo para encontrar el **CB45 (UMP)**, el **AP Scalar** y el **RC 5.56**. La ficha de cada versión indica el rango de policía cuando figura en un kit publicado.
+3. Seleccioná un arma en la barra lateral y una de las variantes que aparezcan en la parte superior. Para el AK, el nombre del catálogo del juego es **KL-545**. Para el M4, es **RC 5.56**.
+4. Buscá **policía** en el catálogo para ver las familias incluidas en los kits. La ficha de cada variante muestra el rango de policía correspondiente.
+
+El catálogo reúne **46 variantes de 17 armas**. Las variantes de **PDW90** y **LM 249** tienen disponibilidad sin confirmar. Los perfiles nuevos vienen con la compensación pendiente. Las semiautomáticas admiten registro de muestras y simulación.
 
 El instalador NSIS es por usuario y está sin firma digital. Incluye el instalador de WebView2 para equipos que todavía necesiten el runtime. La aplicación usa recursos locales y funciona sin conexión. El juego y G HUB son independientes de la instalación de esta app.
 
@@ -23,6 +25,8 @@ Para verificar la combinación desde Windows, elegí **Probar clics** y mantené
 El ajuste inicial continuo depende del arma y la variante. El **AK** mantiene 2 cuentas hacia abajo cada 10 ms al 100 %. La **UMP** parte de 3 y la **AP Scalar** de 5, 4 o 4 según la variante. En **Perfil seleccionado** podés editar la intensidad, las cuentas y el intervalo. Si el perfil ya está activo, usá **Aplicar cambios**. Una medición compatible guardada tiene prioridad. La [tabla de valores y fuentes](docs/fuentes.md#ajuste-vertical-inicial) indica cuáles son estimados y cuáles son ajustes de prueba.
 
 La actualización aplica las recomendaciones a los perfiles base sin calibración que usaban el ajuste estándar continuo de 2 cuentas cada 10 ms al 100 %. Los perfiles personalizados conservan sus valores. Si un perfil personalizado carece de calibración, podés adoptar el punto de partida de su variante con **Usar ajuste inicial**.
+
+La ampliación a 46 variantes conserva los perfiles anteriores y añade los nuevos con campos de movimiento y calibración nulos. Para probar una automática nueva, ingresá un ajuste inicial o guardá una calibración. El exportador JSON conserva los valores nulos. El generador Lua usa el perfil seleccionado y su calibración compatible.
 
 Este modo usa movimientos relativos de la API estándar de entrada de Windows. Se ejecuta mientras la aplicación está abierta y funciona sin G HUB ni archivos Lua. El motor consulta únicamente el nombre del ejecutable asociado a la ventana en primer plano, verifica que sea ROB RUN y suspende la secuencia al cambiar de ventana. El modo es de software y respeta las restricciones de entrada aplicadas por Windows. Si Windows rechaza un movimiento, la app muestra el bloqueo y detiene la secuencia. [API SendInput de Windows](https://learn.microsoft.com/windows/win32/api/winuser/nf-winuser-sendinput)
 

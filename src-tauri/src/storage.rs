@@ -30,7 +30,7 @@ impl Database {
         let version: i64 = tx
             .pragma_query_value(None, "user_version", |row| row.get(0))
             .map_err(db_error)?;
-        if !(0..=5).contains(&version) {
+        if !(0..=6).contains(&version) {
             return Err("La base local corresponde a otra versión de la aplicación.".into());
         }
         if version == 0 {
@@ -43,12 +43,23 @@ impl Database {
             tx.execute("INSERT INTO settings VALUES (1, ?1)", [encode(&settings)?])
                 .map_err(db_error)?;
         }
-        if version < 5 {
+        if version < 6 {
             let settings = settings_from(&tx)?;
             for weapon in WEAPONS.iter().filter(|weapon| {
                 version == 0
                     || (version < 2 && weapon.id == "cb45")
-                    || matches!(weapon.id.as_str(), "jp-7" | "mc-10")
+                    || (version < 5 && matches!(weapon.id.as_str(), "jp-7" | "mc-10"))
+                    || matches!(
+                        weapon.id.as_str(),
+                        "lm-249"
+                            | "drm-14"
+                            | "tag-12k"
+                            | "ordr-12"
+                            | "harris-500"
+                            | "dp-9"
+                            | "lbr-44"
+                            | "vulture-50"
+                    )
             }) {
                 for item in &weapon.variants {
                     let profile = Profile::base(&item.id, &settings);
@@ -85,18 +96,20 @@ impl Database {
                        AND json_extract(data, '$.calibration') IS NULL",
                 )
                 .map_err(db_error)?;
-            for item in WEAPONS
+            for (item, counts) in WEAPONS
                 .iter()
                 .flat_map(|weapon| &weapon.variants)
-                .filter(|item| item.initial_counts != INITIAL_COUNTS)
+                .filter_map(|item| {
+                    item.initial_counts
+                        .filter(|&counts| counts != INITIAL_COUNTS)
+                        .map(|counts| (item, counts))
+                })
             {
-                update
-                    .execute(params![item.initial_counts, item.id])
-                    .map_err(db_error)?;
+                update.execute(params![counts, item.id]).map_err(db_error)?;
             }
         }
-        if version < 5 {
-            tx.pragma_update(None, "user_version", 5)
+        if version < 6 {
+            tx.pragma_update(None, "user_version", 6)
                 .map_err(db_error)?;
         }
         tx.commit().map_err(db_error)?;

@@ -1,4 +1,4 @@
-use crate::domain::{variant, Outcome, Point, Profile, Settings, Variant};
+use crate::domain::{variant, Availability, Outcome, Point, Profile, Settings, Variant};
 use serde::Serialize;
 
 #[derive(Clone, Copy, Serialize)]
@@ -25,6 +25,9 @@ pub struct ActivationPlan {
 pub fn for_activation(profile: &Profile, settings: &Settings) -> Outcome<ActivationPlan> {
     profile.check()?;
     let item = variant(&profile.variant)?;
+    if !item.automatic {
+        return Err("El control continuo está disponible para armas automáticas.".into());
+    }
     let calibration = profile
         .calibration
         .as_ref()
@@ -44,8 +47,15 @@ pub fn for_activation(profile: &Profile, settings: &Settings) -> Outcome<Activat
             });
         }
     }
+    let initial_counts = profile.initial_counts.ok_or(
+        if item.availability == Availability::Unconfirmed {
+            "Disponibilidad sin confirmar. El perfil necesita un ajuste manual o una calibración."
+        } else {
+            "Perfil pendiente. Ingresá un movimiento vertical inicial o guardá una calibración."
+        },
+    )?;
     if profile.continuous {
-        let dy_hundredths = profile.initial_counts * profile.intensity;
+        let dy_hundredths = initial_counts * profile.intensity;
         if dy_hundredths > 0 {
             return Ok(ActivationPlan {
                 steps: Vec::new(),
@@ -60,7 +70,7 @@ pub fn for_activation(profile: &Profile, settings: &Settings) -> Outcome<Activat
             "El perfil no genera movimiento. Subí la intensidad o el movimiento inicial.".into(),
         );
     }
-    let deltas = initial_deltas(item, f64::from(profile.initial_counts));
+    let deltas = initial_deltas(item, f64::from(initial_counts));
     let steps = compile_deltas(profile, item, &deltas)?;
     if !steps.iter().any(|step| step.dy > 0) {
         return Err(
@@ -101,6 +111,12 @@ fn matches_settings(profile: &Profile, settings: &Settings) -> bool {
 
 pub fn compile(profile: &Profile, settings: &Settings) -> Outcome<Vec<Step>> {
     profile.check()?;
+    let item = variant(&profile.variant)?;
+    if !item.automatic {
+        return Err(
+            "La exportación de compensación está disponible para armas automáticas.".into(),
+        );
+    }
     let calibration = profile
         .calibration
         .as_ref()
@@ -110,7 +126,6 @@ pub fn compile(profile: &Profile, settings: &Settings) -> Outcome<Vec<Step>> {
             "Los ajustes del mouse cambiaron. Revisá y volvé a guardar la calibración.".into(),
         );
     }
-    let item = variant(&profile.variant)?;
     let deltas = calibration.deltas(item)?;
     compile_deltas(profile, item, &deltas)
 }

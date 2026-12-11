@@ -7,14 +7,19 @@ fn activa_todas_las_versiones_con_perfil_base() {
     for weapon in WEAPONS.iter() {
         for item in &weapon.variants {
             let base = Profile::base(&item.id, &settings);
-            let plan = for_activation(&base, &settings).unwrap();
-            assert!(plan.initial);
-            let continuous = plan.continuous.unwrap();
-            assert_eq!(
-                (continuous.dy_hundredths, continuous.interval_ms),
-                (item.initial_counts * 100, 10)
-            );
-            assert!(plan.steps.is_empty());
+            let plan = for_activation(&base, &settings);
+            if let Some(counts) = item.initial_counts {
+                let plan = plan.unwrap();
+                assert!(plan.initial);
+                let continuous = plan.continuous.unwrap();
+                assert_eq!(
+                    (continuous.dy_hundredths, continuous.interval_ms),
+                    (counts * 100, 10)
+                );
+                assert!(plan.steps.is_empty());
+            } else {
+                assert!(plan.is_err(), "{}", item.id);
+            }
             assert!(base.calibration.is_none());
         }
     }
@@ -72,7 +77,7 @@ fn el_ajuste_constante_no_crea_datos_de_retroceso() {
     let settings = Settings::default();
     let mut profile = Profile::base("pdw90:1", &settings);
     profile.continuous = false;
-    profile.initial_counts = 3;
+    profile.initial_counts = Some(3);
     let plan = for_activation(&profile, &settings).unwrap();
     assert!(variant(&profile.variant).unwrap().pattern.is_none());
     assert!(plan.steps.iter().all(|step| step.dx == 0));
@@ -88,7 +93,7 @@ fn lee_perfiles_anteriores_y_rechaza_activacion_de_intensidad_cero() {
     }"#,
     )
     .unwrap();
-    assert_eq!(profile.initial_counts, 1);
+    assert_eq!(profile.initial_counts, Some(1));
     assert!(for_activation(&profile, &Settings::default()).is_err());
 }
 
@@ -98,10 +103,10 @@ fn un_perfil_anterior_personalizado_conserva_su_patron() {
     for (id, before, after) in [("kl-545:2", 20, 164), ("cb45:3", 22, 175)] {
         let mut profile = Profile::base(id, &settings);
         profile.continuous = false;
-        profile.initial_counts = 8;
+        profile.initial_counts = Some(8);
         let current = for_activation(&profile, &settings).unwrap();
         assert_eq!(current.steps.iter().map(|step| step.dy).sum::<i32>(), after);
-        profile.initial_counts = 1;
+        profile.initial_counts = Some(1);
         let previous = for_activation(&profile, &settings).unwrap();
         assert_eq!(
             previous.steps.iter().map(|step| step.dy).sum::<i32>(),
@@ -117,7 +122,7 @@ fn un_perfil_anterior_personalizado_conserva_su_patron() {
 #[test]
 fn el_movimiento_continuo_respeta_fuerza_e_intervalo_del_usuario() {
     let mut profile = Profile::base("kl-545:2", &Settings::default());
-    profile.initial_counts = 50;
+    profile.initial_counts = Some(50);
     profile.interval_ms = 17;
     profile.intensity = 150;
     let plan = for_activation(&profile, &Settings::default()).unwrap();
@@ -126,4 +131,32 @@ fn el_movimiento_continuo_respeta_fuerza_e_intervalo_del_usuario() {
         (continuous.dy_hundredths, continuous.interval_ms),
         (7500, 17)
     );
+}
+
+#[test]
+fn un_perfil_pendiente_requiere_un_ajuste_y_el_semi_sigue_siendo_solo_de_simulacion() {
+    let settings = Settings::default();
+    let mut shotgun = Profile::base("tag-12k:1", &settings);
+    let encoded = serde_json::to_value(&shotgun).unwrap();
+    assert!(encoded["initialCounts"].is_null());
+    assert!(for_activation(&shotgun, &settings).is_err());
+    shotgun.initial_counts = Some(4);
+    assert_eq!(
+        for_activation(&shotgun, &settings)
+            .ok()
+            .unwrap()
+            .continuous
+            .unwrap()
+            .dy_hundredths,
+        400
+    );
+
+    let mut pistol = Profile::base("dp-9:2", &settings);
+    pistol.calibration = Some(Calibration::Manual {
+        deltas: vec![[0.0, -10.0]],
+    });
+    pistol.calibrated_with = Some(settings.clone());
+    assert!(pistol.check().is_ok());
+    assert!(for_activation(&pistol, &settings).is_err());
+    assert!(compile(&pistol, &settings).is_err());
 }

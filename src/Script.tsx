@@ -6,14 +6,15 @@ import { Range, Tag } from './ui'
 interface Props {
   profile: Profile; profiles: Profile[]; settings: Settings; choose: (id: number) => void
   calibrate: () => void; report: (message: string, error?: boolean) => void
+  automatic: boolean
 }
 
-export function Script({ profile, profiles, settings, choose, calibrate, report }: Props) {
+export function Script({ profile, profiles, settings, choose, calibrate, report, automatic }: Props) {
   const [options, setOptions] = useState<Options>(defaultOptions)
   const [intensity, setIntensity] = useState(profile.intensity)
   const [result, setResult] = useState<{ key: string; code: string; issue: string }>()
   const [busy, setBusy] = useState(false)
-  const ready = matchesDevice(settings, profile.calibratedWith) && !!profile.calibration
+  const ready = automatic && matchesDevice(settings, profile.calibratedWith) && !!profile.calibration
   const key = JSON.stringify([profile, intensity, options, ready])
   const code = result?.key === key ? result.code : ''
   const issue = result?.key === key ? result.issue : ''
@@ -38,15 +39,17 @@ export function Script({ profile, profiles, settings, choose, calibrate, report 
 
   return <>
     <div className="page-heading"><div><h1>Generador Lua</h1><p>Exportá el perfil de la versión seleccionada para el editor de G HUB.</p></div>
-      <Tag tone={code ? 'good' : ready ? 'estimate' : 'pending'}>{code ? 'Sintaxis Lua 5.4 válida' : ready ? 'Vista previa' : 'Requiere calibración'}</Tag></div>
+      <Tag tone={code ? 'good' : ready ? 'estimate' : 'pending'}>{code ? 'Sintaxis Lua 5.4 válida' : ready ? 'Vista previa' : automatic ? 'Requiere calibración' : 'Semiautomática'}</Tag></div>
     <div className="overview-grid script-grid">
       <section className="panel">
         <header className="panel-header"><div><h2>Vista previa</h2><p>{profile.name}</p></div><Braces size={20} /></header>
         {code ? <pre className="code" tabIndex={0} aria-label="Código Lua generado"><code>{code}</code></pre>
           : <div className="chart-empty code-empty"><Terminal size={34} strokeWidth={1.2} />
             <strong>{issue ? 'Revisá la configuración' : ready ? 'Validando código…' : 'Sin código para mostrar'}</strong>
-            <span>{issue || (ready ? 'Generando la vista previa.' : 'Guardá una calibración con los ajustes actuales del mouse.')}</span>
-            {!ready && <button className="button secondary" onClick={calibrate}>Abrir calibración <ArrowUpRight size={15} /></button>}
+            <span>{issue || (ready ? 'Generando la vista previa.' : automatic
+              ? 'Guardá una calibración con los ajustes actuales del mouse.'
+              : 'El generador de secuencias de compensación está disponible para armas automáticas.')}</span>
+            {automatic && !ready && <button className="button secondary" onClick={calibrate}>Abrir calibración <ArrowUpRight size={15} /></button>}
           </div>}
         <div className="panel-footer">
           <button className="button secondary" disabled={!code || busy} onClick={async () => {

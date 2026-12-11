@@ -41,7 +41,7 @@ export function Simulator({ weapon, variant, profile, settings, busy, peers, sav
       return trace ? [{ name: markLabel(v), color: colors[i]!, deltas: trace }] : []
     })
     : deltas ? [{ name: 'Retroceso', color: '#9cb9cf', deltas },
-      { name: 'Con compensación', color: '#d6d6d6', deltas: residual }] : []
+      ...(variant.automatic ? [{ name: 'Con compensación', color: '#d6d6d6', deltas: residual }] : [])] : []
   const rounds = Math.max(0, ...series.map(line => line.deltas.length + 1))
   const playing = step !== undefined && step < rounds
   useEffect(() => {
@@ -68,9 +68,9 @@ export function Simulator({ weapon, variant, profile, settings, busy, peers, sav
           <Activity size={19} /></header>
         <div className="switch-row" aria-label="Vista de trayectoria">
           <button className={'button ' + (view === 'single' ? 'selected' : 'subtle')} aria-pressed={view === 'single'}
-            onClick={() => { setView('single'); setStep(undefined) }}>Compensación</button>
-          <button className={'button ' + (view === 'compare' ? 'selected' : 'subtle')} aria-pressed={view === 'compare'}
-            onClick={() => { setView('compare'); setStep(undefined) }}>Comparar MK1–MK3</button>
+            onClick={() => { setView('single'); setStep(undefined) }}>{variant.automatic ? 'Compensación' : 'Retroceso'}</button>
+          {weapon.variants.length > 1 && <button className={'button ' + (view === 'compare' ? 'selected' : 'subtle')} aria-pressed={view === 'compare'}
+            onClick={() => { setView('compare'); setStep(undefined) }}>Comparar variantes</button>}
         </div>
         <Chart series={series} unit={(view === 'compare' ? published : !calibration) ? 'u. del gráfico' : 'cuentas'} limit={step} />
         <div className="panel-footer">
@@ -82,7 +82,8 @@ export function Simulator({ weapon, variant, profile, settings, busy, peers, sav
         <p className="note"><CircleHelp size={15} />
           {view === 'compare' ? (published ? 'La comparación usa la misma escala para las versiones con patrón publicado.'
             : 'La comparación muestra las versiones con mediciones compatibles con el dispositivo actual.')
-            : 'La simulación del control directo aplica únicamente compensación vertical hacia abajo.'}</p>
+            : variant.automatic ? 'La simulación del control directo aplica únicamente compensación vertical hacia abajo.'
+              : 'La trayectoria de esta semiautomática se puede registrar con una muestra manual.'}</p>
       </section>
       <section className="panel">
         <header className="panel-header"><div><h2>Calibración</h2><p>{settings.mouse} · {settings.dpi} DPI</p></div></header>

@@ -2,6 +2,23 @@
 
 Consulta del 10 de diciembre de 2026. Los datos corresponden a **ROB RUN de Kefir**, en Steam. La compilación del juego citada por RobRun City para las fichas con dispersión y retroceso es la del 1 de diciembre de 2026.
 
+## Ampliación a 46 variantes
+
+El archivo `profiles.json` aportado en `ROB_RUN_Codex.zip` amplió el inventario a 17 armas. Los IDs del ZIP se enlazaron por familia y MK con los IDs existentes de SixNine. Se conservaron las referencias de patrón y los ajustes de entrada ya registrados. Las 19 variantes incorporadas tienen patrón, dispersión y ajuste inicial pendientes. Las tres PDW90 y la LM 249 MK2 figuran con disponibilidad sin confirmar. [Catálogo de RobRun City](https://robrun.city/weapons) · [Contenido extraído](https://robrun.city/datamining)
+
+| Kit | Arma principal | Arma secundaria |
+| --- | --- | --- |
+| Patrulla, etapa 2 | UMP (CB45) MK1 | DP-9 MK1 |
+| Patrulla, etapa 3 | UMP (CB45) MK2 | DP-9 MK1 |
+| Sargento I | Harris 500 MK2 | DP-9 MK2 |
+| Sargento II | UMP (CB45) MK3 | DP-9 MK2 |
+| Teniente I | M4 (RC 5.56) MK2 | LBR-44 MK1 |
+| Capitán | AP Scalar MK2 | Vulture 50 MK1 |
+
+Cada kit referencia el mismo registro que usa el catálogo para esa arma y versión. [Guía de kits de policía](https://robrunmap.wiki/systems/police-and-arrests/#cop-loadouts)
+
+## Datos de retroceso de la selección inicial
+
 | Nombre en la app | Nombre en las fichas | RPM | Cargador MK1 / MK2 / MK3 | Patrón y dispersión |
 | --- | --- | ---: | --- | --- |
 | AK | KL-545 | 600 | 30 / 30 / 45 | Publicados por RobRun City |

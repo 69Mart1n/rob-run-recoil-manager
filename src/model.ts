@@ -18,7 +18,7 @@ export interface Profile {
   variant: string
   intensity: number
   intervalMs: number
-  initialCounts: number
+  initialCounts: number | null
   continuous: boolean
   calibration: Calibration | null
   calibratedWith: Settings | null
@@ -31,7 +31,9 @@ export interface Variant {
   shotMs: number
   accuracy: { firstCm: number; maxCm: number } | null
   pattern: Point[] | null
-  initialCounts: number
+  initialCounts: number | null
+  automatic: boolean
+  availability: 'listed_live' | 'unconfirmed'
   police: string | null
 }
 export interface Weapon {
@@ -39,9 +41,10 @@ export interface Weapon {
   name: string
   model: string | null
   category: string
+  aliases: string[]
   image: string
   source: string
-  variants: [Variant, Variant, Variant]
+  variants: [Variant, ...Variant[]]
 }
 export type Trigger = 'mouse4' | 'mouse5' | 'scrollLock' | 'capsLock' | 'numLock'
 export interface Options {
