@@ -176,7 +176,7 @@ enum Focus {
 struct Sample {
     left: bool,
     right: bool,
-    caps: bool,
+    scroll_lock: bool,
     focus: Focus,
 }
 
@@ -232,7 +232,10 @@ impl Session {
 
     fn tick(&mut self, sample: Sample, now: u64, steps: &[Step]) -> Option<Motion> {
         let previous = std::mem::replace(&mut self.previous, sample);
-        if sample.caps && !previous.caps && matches!(sample.focus, Focus::Game(_)) {
+        if sample.scroll_lock
+            && !previous.scroll_lock
+            && matches!(sample.focus, Focus::Game(_) | Focus::Manager)
+        {
             self.toggle();
         }
         let Focus::Game(window) = sample.focus else {

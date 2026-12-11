@@ -108,10 +108,7 @@ fn botones_de_bloqueo_y_configuracion_cambiada() {
         deltas: vec![[0.0, -10.0]],
     });
     profile.calibrated_with = Some(settings.clone());
-    let options = Options {
-        trigger: Trigger::ScrollLock,
-        require_ads: false,
-    };
+    let options = Options::default();
     let script = generate(&profile, &settings, &options).unwrap();
     assert!(script.contains("local lock_key = \"scrolllock\""));
     assert!(script.contains("IsKeyLockOn(lock_key)"));

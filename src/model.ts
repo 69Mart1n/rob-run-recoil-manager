@@ -66,7 +66,7 @@ export interface MousePlan {
 }
 
 export const catalog = data as Weapon[]
-export const defaultOptions: Options = { trigger: 'capsLock', requireAds: false }
+export const defaultOptions: Options = { trigger: 'scrollLock', requireAds: false }
 
 export const api = {
   snapshot: () => invoke<Snapshot>('snapshot'),

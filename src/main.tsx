@@ -20,6 +20,8 @@ const pages = [
   { id: 'settings', name: 'Ajustes', icon: Settings2 },
 ] as const
 
+const brandMark = '/marca/conejo.png'
+
 function App() {
   const [settings, setSettings] = useState<Settings>()
   const [profiles, setProfiles] = useState<Profile[]>([])
@@ -52,16 +54,9 @@ function App() {
         if (!disposed && revision === mouseRevision.current) setMouse(status)
       }, () => {})
     }, 450)
-    const onCapsLock = (event: KeyboardEvent) => {
-      if (!event.repeat && (event.key === 'CapsLock' || event.code === 'CapsLock')) {
-        void api.toggleMouse().catch(() => {})
-      }
-    }
-    window.addEventListener('keydown', onCapsLock)
     return () => {
       disposed = true
       window.clearInterval(timer)
-      window.removeEventListener('keydown', onCapsLock)
     }
   }, [monitoringMouse])
   useEffect(() => {
@@ -70,7 +65,7 @@ function App() {
     return () => window.clearTimeout(timer)
   }, [notice])
 
-  if (!settings) return <main className="startup"><span className="brand-icon" aria-hidden="true">69</span>
+  if (!settings) return <main className="startup"><img className="brand-icon" src={brandMark} alt="" />
     <h1>SixNine NoReoil</h1>
     {startupError ? <><p role="alert">{startupError}</p><button className="button primary" onClick={() => location.reload()}>Reintentar</button></>
       : <p role="status">Abriendo la biblioteca local…</p>}
@@ -104,7 +99,7 @@ function App() {
   function chooseWeapon(next: Weapon, mark?: number) {
     setWeapon(next)
     setVariant(next.variants.find(item => item.mark === mark) ?? next.variants[0])
-    if (page === 'settings') setPage('catalog')
+    setPage('catalog')
   }
 
   function chooseProfile(id: number) {
@@ -207,8 +202,10 @@ function App() {
 
   return <div className="app-shell">
     <aside className="sidebar">
-      <div className="brand"><span className="brand-icon" aria-hidden="true">69</span>
-        <div><strong>SixNine</strong><span>NoReoil</span></div></div>
+      <div className="brand">
+        <img className="brand-icon" src={brandMark} alt="" width={48} height={48} />
+        <span className="brand-wordmark"><strong>SixNine</strong><small>NoReoil</small></span>
+      </div>
       <div className="catalog-head"><h2>Armas</h2><small>{catalog.length}</small></div>
       <label className="search"><Search size={15} /><input aria-label="Buscar arma" placeholder="Buscar arma" value={query}
         onChange={event => setQuery(event.currentTarget.value)} /></label>
@@ -224,7 +221,7 @@ function App() {
       <div className="sidebar-bottom">
         <div className="device"><Mouse size={19} /><div><strong>{settings.mouse}</strong>
           <small>{fmt(settings.dpi)} DPI <b>·</b> {fmt(settings.pollingHz)} Hz</small></div></div>
-        <div className="local"><HardDrive size={13} /><span>Datos locales</span><small>v1.3.0</small></div>
+        <div className="local"><HardDrive size={13} /><span>Datos locales</span><small>v1.3.2</small></div>
       </div>
     </aside>
     <main className="workspace">
@@ -243,7 +240,7 @@ function App() {
             {mouse.initial && <Tag tone="estimate">Ajuste inicial</Tag>}
           </div>
           <div>
-            {mouse.phase !== 'blocked' && <small>Solo en ROB RUN · Ambos clics · Bloq Mayús</small>}
+            {mouse.phase !== 'blocked' && <small>Solo en ROB RUN · Ambos clics · ScrLk</small>}
             {mouse.phase !== 'blocked' && <button className="button secondary" disabled={busy}
               onClick={() => void perform(async () => api.toggleMouse())}>
               {mouse.phase === 'active' ? 'Pausar' : 'Reanudar'}

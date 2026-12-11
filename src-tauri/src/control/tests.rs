@@ -65,15 +65,15 @@ const STEPS: [Step; 2] = [
     },
 ];
 
-fn sample(left: bool, caps: bool, focus: Focus) -> Sample {
-    buttons(left, true, caps, focus)
+fn sample(left: bool, scroll_lock: bool, focus: Focus) -> Sample {
+    buttons(left, true, scroll_lock, focus)
 }
 
-fn buttons(left: bool, right: bool, caps: bool, focus: Focus) -> Sample {
+fn buttons(left: bool, right: bool, scroll_lock: bool, focus: Focus) -> Sample {
     Sample {
         left,
         right,
-        caps,
+        scroll_lock,
         focus,
     }
 }
@@ -160,7 +160,7 @@ fn descarta_los_pasos_laterales_y_hacia_arriba() {
 }
 
 #[test]
-fn bloq_mayus_alterna_por_pulsacion_y_requiere_un_clic_nuevo() {
+fn bloq_despl_alterna_por_pulsacion_y_requiere_un_clic_nuevo() {
     let mut run = Session::new(sample(false, false, Focus::Manager), None);
     run.tick(sample(true, false, GAME), 0, &STEPS);
     assert!(run.tick(sample(true, true, GAME), 10, &STEPS).is_none());
@@ -208,12 +208,13 @@ fn comprueba_el_nombre_del_ejecutable_del_juego() {
 }
 
 #[test]
-fn la_ventana_del_manager_alterna_una_vez_por_evento() {
+fn la_ventana_del_manager_alterna_una_vez_al_presionar_bloq_despl() {
     let mut run = Session::new(sample(false, false, Focus::Manager), None);
-    run.toggle();
     run.tick(sample(false, true, Focus::Manager), 3, &STEPS);
     assert_eq!(run.phase(), Phase::Paused);
+    run.tick(sample(false, true, Focus::Manager), 5, &STEPS);
+    assert_eq!(run.phase(), Phase::Paused);
     run.tick(sample(false, false, Focus::Manager), 8, &STEPS);
-    run.toggle();
+    run.tick(sample(false, true, Focus::Manager), 10, &STEPS);
     assert_eq!(run.phase(), Phase::Active);
 }

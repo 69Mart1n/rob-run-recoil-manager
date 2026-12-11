@@ -10,8 +10,8 @@ use std::fmt::Write;
 pub enum Trigger {
     Mouse4,
     Mouse5,
-    ScrollLock,
     #[default]
+    ScrollLock,
     CapsLock,
     NumLock,
 }

@@ -14,7 +14,7 @@ use windows_sys::Win32::{
     UI::{
         Input::KeyboardAndMouse::{
             GetAsyncKeyState, SendInput, INPUT, INPUT_0, INPUT_MOUSE, MOUSEEVENTF_MOVE, MOUSEINPUT,
-            VK_CAPITAL, VK_LBUTTON, VK_RBUTTON,
+            VK_LBUTTON, VK_RBUTTON, VK_SCROLL,
         },
         WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId},
     },
@@ -30,7 +30,7 @@ impl Input {
         Sample {
             left: key_down(VK_LBUTTON),
             right: key_down(VK_RBUTTON),
-            caps: key_down(VK_CAPITAL),
+            scroll_lock: key_down(VK_SCROLL),
             focus: self.focus(),
         }
     }

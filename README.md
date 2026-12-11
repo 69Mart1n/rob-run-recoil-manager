@@ -18,7 +18,7 @@ El instalador NSIS es por usuario y está sin firma digital. Incluye el instalad
 1. Elegí un arma y una variante, por ejemplo **AK → MK1**.
 2. Pulsá **Activar AK MK1**. El **Perfil base** arranca con un ajuste inicial de prueba y queda activo en el acto. Si guardaste una calibración para tus ajustes actuales, la app aplica esa calibración. La barra de estado indica el arma, la variante y el perfil activos.
 3. Con ROB RUN en primer plano, mantené **clic derecho para apuntar** y, sin soltarlo, presioná **clic izquierdo**. El ajuste inicial continuo mueve la mira hacia abajo mientras mantenés ambos clics. Con una calibración guardada, el movimiento también termina al completar su patrón.
-4. Pulsá **Bloq Mayús** en la app o en ROB RUN para pausar o reanudar. También podés usar **Pausar** y **Reanudar** en la barra de estado. El estado de la app es independiente de la luz del teclado. **Desactivar** detiene el control. Podés activar otro perfil para sustituir el anterior.
+4. Pulsá **ScrLk (Bloq Despl)** en la app o en ROB RUN para pausar o reanudar. También podés usar **Pausar** y **Reanudar** en la barra de estado. El estado de la app es independiente de la luz del teclado. **Desactivar** detiene el control. Podés activar otro perfil para sustituir el anterior.
 
 Para verificar la combinación desde Windows, elegí **Probar clics** y mantené ambos botones dentro del recuadro. La mira de prueba reproduce el plan vertical del perfil seleccionado y muestra el desplazamiento en cuentas. Se detiene al soltar un botón o salir del recuadro. La prueba mueve únicamente la mira del recuadro.
 
@@ -38,13 +38,13 @@ Los movimientos relativos pueden verse afectados por los ajustes de puntero de W
 - **Simulador**. Explorá la trayectoria acumulada con una intensidad ajustable, reproducí los disparos y compará las tres versiones en una escala común. El PDW90 admite comparar muestras locales guardadas en versiones distintas.
 - **Calibración**. Ingresá factores medidos en cuentas del mouse por unidad del gráfico o ingresá desplazamientos manuales. Usá una fila por intervalo entre disparos, empezando entre el primer y segundo disparo. Separá X e Y con espacio o punto y coma. Podés usar coma decimal. X positivo apunta a la derecha y Y positivo, hacia abajo. Guardar vincula la muestra al mouse, DPI, Hz y sensibilidades que figuran en Ajustes.
 - **Ajustes**. Los valores iniciales son Logitech G403 HERO, 800 DPI, 1.000 Hz, sensibilidad general y ADS de 0,29, con un intervalo de movimiento de 10 ms. Los cambios quedan en el perfil local de esta app. Configurá el hardware desde G HUB.
-- **Generador Lua**. Abrí la pestaña del generador para exportar el perfil seleccionado a G HUB. Si hace falta, la vista indica cómo abrir la calibración. El interruptor inicial es **Bloq Mayús**. La vista previa y la exportación pasan por el compilador de Lua 5.4 integrado.
+- **Generador Lua**. Abrí la pestaña del generador para exportar el perfil seleccionado a G HUB. Si hace falta, la vista indica cómo abrir la calibración. El interruptor inicial es **ScrLk (Bloq Despl)**. La vista previa y la exportación pasan por el compilador de Lua 5.4 integrado.
 
 ### Exportación opcional a G HUB
 
 1. En G HUB, abrí **Scripts** en un perfil local de software para el dispositivo.
 2. Creá un script y pegá el contenido exportado. Si tu versión del editor ofrece importar Lua, podés abrir el .lua directamente.
-3. Con el perfil de G HUB cargado, encendé **Bloq Mayús** para habilitar la secuencia y apagalo para deshabilitarla. Si cambiás de arma o variante en la app, cargá el Lua que corresponda. Como alternativas, Mouse 4 o 5 alterna el estado y arranca desactivado al cargar el perfil. Bloq Despl y Bloq Num usan el estado de bloqueo correspondiente.
+3. Con el perfil de G HUB cargado, encendé **Bloq Despl** para habilitar la secuencia y apagalo para deshabilitarla. Si cambiás de arma o variante en la app, cargá el Lua que corresponda. Como alternativas, Mouse 4 o 5 alterna el estado y arranca desactivado al cargar el perfil. Bloq Mayús y Bloq Num usan el estado de bloqueo correspondiente.
 4. Con la función activa, el clic izquierdo físico inicia una sola secuencia. Si activaste el requisito ADS, también mantené el clic derecho. Soltar cualquiera de los clics requeridos interrumpe la secuencia. En modo de tecla de bloqueo también podés apagar ese estado. Al usar un botón lateral, soltá primero el disparo para finalizar el bucle y luego alterná la activación.
 
 El archivo se aplica donde esté activo el perfil de G HUB. G HUB ejecuta los movimientos mediante MoveMouseRelative. El código generado espera los clics y emite desplazamientos relativos. La sensibilidad sirve para identificar las condiciones de calibración.
@@ -85,8 +85,8 @@ El instalador se genera en src-tauri\target\release\bundle\nsis. Para desarrollo
 - src-tauri/src/lua.rs genera y compila el Lua en memoria. src-tauri/src/commands.rs conecta Tauri con SQLite y los diálogos de archivo.
 - Las pruebas Rust cubren el catálogo, persistencia tras reinicio, importación aditiva, sintaxis Lua 5.4, activación y cambios de dispositivo. La prueba de eventos ejecuta el Lua con funciones simuladas de G HUB, de forma que se pueden medir los desplazamientos sin mover el puntero.
 
-### Verificación de la versión 1.1.0
+### Verificación en Windows
 
-El instalador terminó con código 0 en Windows 10 x64, compilación 19045. Desde la app instalada se revisaron el tema oscuro, la activación de AK MK2, la pausa y reanudación con Bloq Mayús, el botón Pausar y la desactivación. Pasaron las trece pruebas automatizadas, con casos de cambio de ventana, liberación del clic y compatibilidad de perfiles. La recepción del movimiento dentro de ROB RUN y la instalación en Windows 11 se encuentran pendientes de prueba directa.
+La compilación y la instalación se verificaron en Windows 10 x64. Las pruebas automatizadas comprueban los cambios de ventana, la liberación de los clics y la pausa y reanudación con ScrLk. La recepción de movimiento en ROB RUN, la instalación en Windows 11 y la ejecución del Lua en G HUB siguen pendientes de prueba directa.
 
 Requisitos técnicos de empaquetado. [Documentación de instaladores Windows de Tauri](https://v2.tauri.app/distribute/windows-installer/)
