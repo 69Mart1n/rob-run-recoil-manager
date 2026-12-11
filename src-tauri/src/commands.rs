@@ -225,6 +225,30 @@ async fn worker<T: Send + 'static>(
         .map_err(|err| format!("La operación se interrumpió. {err}"))?
 }
 
+#[cfg(windows)]
+fn set_taskbar_icon(window: &tauri::WebviewWindow) {
+    use windows_sys::Win32::{
+        System::LibraryLoader::GetModuleHandleW,
+        UI::WindowsAndMessaging::{LoadIconW, SendMessageW, ICON_BIG, WM_SETICON},
+    };
+
+    let Ok(hwnd) = window.hwnd() else {
+        return;
+    };
+
+    // Tauri embeds the application icon as resource 32512. Windows owns the shared handle.
+    const APP_ICON_RESOURCE: u16 = 32512;
+    unsafe {
+        let module = GetModuleHandleW(std::ptr::null());
+        if !module.is_null() {
+            let icon = LoadIconW(module, APP_ICON_RESOURCE as usize as *const u16);
+            if !icon.is_null() {
+                SendMessageW(hwnd.0, WM_SETICON, ICON_BIG as usize, icon as isize);
+            }
+        }
+    }
+}
+
 pub fn run() {
     tauri::Builder::default()
         .manage(Control::default())
@@ -235,6 +259,11 @@ pub fn run() {
             app.manage(Arc::new(
                 Database::open(&path.join("perfiles.sqlite3")).map_err(std::io::Error::other)?,
             ));
+            if let Some(window) = app.get_webview_window("main") {
+                #[cfg(windows)]
+                set_taskbar_icon(&window);
+                window.show()?;
+            }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
